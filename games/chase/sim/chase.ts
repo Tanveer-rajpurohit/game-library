@@ -7,10 +7,48 @@ export type Mode = 'stick' | 'endless' | 'free'
 export const MODES: readonly Mode[] = ['stick', 'endless', 'free']
 export const LEVELS = ['Chill', 'Normal', 'Wild'] as const
 export type Level = (typeof LEVELS)[number]
-const HEAT: Record<Level, { cops: number; speed: number; wake: number }> = {
-  Chill: { cops: 3, speed: 6.9, wake: 7 },
-  Normal: { cops: 4, speed: 7.45, wake: 5 },
-  Wild: { cops: 4, speed: 8.05, wake: 3 },
+interface Heat {
+  cops: number
+  /** Metres a second, and how much faster when they have fallen far behind */
+  speed: number
+  rush: number
+  /** Seconds before the first one sets off */
+  wake: number
+  /** Seconds a hand has to stay on you */
+  grab: number
+  /** Seconds one who lost you looks around before coming out of a door closer by */
+  door: number
+  /** Metres away that door has to be at least */
+  room: number
+  /** How long a tag knocks the wind out of them */
+  puff: number
+  /** Every how many stickers a lost chance comes back, 0 for never */
+  mend: number
+}
+const HEAT: Record<Level, Heat> = {
+  Chill: { cops: 3, speed: 5.7, rush: 1, wake: 9, grab: 0.7, door: 11, room: 30, puff: 5, mend: 1 },
+  Normal: {
+    cops: 4,
+    speed: 6.4,
+    rush: 1.06,
+    wake: 6,
+    grab: 0.5,
+    door: 6,
+    room: 22,
+    puff: 3.6,
+    mend: 2,
+  },
+  Wild: {
+    cops: 4,
+    speed: 7.7,
+    rush: 1.1,
+    wake: 3,
+    grab: 0.3,
+    door: 4,
+    room: 17,
+    puff: 2.4,
+    mend: 0,
+  },
 }
 export const LIVES = 3
 export const STICKERS = 6
@@ -28,7 +66,7 @@ export interface Cop {
 export type Event =
   | { kind: 'feat'; feat: Feat; mine: boolean; x: number; y: number; z: number }
   | { kind: 'trick'; text: string; points: number }
-  | { kind: 'stick'; left: number }
+  | { kind: 'stick'; left: number; back: boolean }
   | { kind: 'tag' | 'spotted' | 'door' | 'open' | 'win' | 'over' }
 const NAMES: Partial<Record<Feat['kind'], readonly [string, number]>> = {
   vault: ['Vault', 40],
@@ -116,12 +154,14 @@ export class Chase {
       lost: 0,
       door: null,
     }
-    // Up on a roof not far away, or out of a door
-    const doors = [...this.city.doors].sort(
-      (a, b) =>
-        Math.abs(Math.hypot(a.x - this.me.x, a.z - this.me.z) - 26) -
-        Math.abs(Math.hypot(b.x - this.me.x, b.z - this.me.z) - 26),
-    )
+    // Out of doors behind you: the first way to go is always open.
+    const goal = this.goal() ?? this.city.exit
+    const odd = (q: Spot) =>
+      Math.abs(Math.hypot(q.x - this.me.x, q.z - this.me.z) - 24) -
+      Math.hypot(q.x - goal.x, q.z - goal.z) * 0.7
+    const doors = this.city.doors
+      .filter((q) => Math.hypot(q.x - this.me.x, q.z - this.me.z) > 13)
+      .sort((a, b) => odd(a) - odd(b))
     const d = doors[k % doors.length] ?? this.city.exit
     body.place(d.x, d.y, d.z, d.yaw)
     this.cops.push(cop)
@@ -133,10 +173,10 @@ export class Chase {
     const ok = this.city.doors.filter((d) => {
       const far = Math.hypot(d.x - me.x, d.z - me.z)
       return (
-        far > 17 &&
-        far < 44 &&
+        far > HEAT[this.level].room &&
+        far < 50 &&
         this.cops.every((c) => Math.hypot(c.body.x - d.x, c.body.z - d.z) > 5) &&
-        Math.abs(facing(me, d)) > 0.5
+        Math.abs(facing(me, d)) > 1.2
       )
     })
     if (!ok.length) return
@@ -151,7 +191,7 @@ export class Chase {
   step(c: Moves) {
     const dt = DT
     const { me } = this
-    this.clock += dt
+    if (this.phase === 'ready' || this.phase === 'run') this.clock += dt
     if (this.phase === 'ready') {
       if (this.clock < 0) return
       this.phase = 'run'
@@ -181,14 +221,15 @@ export class Chase {
       const d = Math.hypot(b.x - me.x, b.z - me.z)
       const pace =
         HEAT[this.level].speed + (this.mode === 'endless' ? Math.min(0.9, this.clock * 0.006) : 0)
-      b.top = pace * (d > 20 ? 1.1 : d < 5 ? 0.97 : 1) * (0.96 + (cop.who % 4) * 0.02)
+      b.top =
+        pace * (d > 20 ? HEAT[this.level].rush : d < 5 ? 0.97 : 1) * (0.96 + (cop.who % 4) * 0.02)
       b.step(cop.mind.step(this.city, me, dt))
       for (const f of b.feats)
         this.events.push({ kind: 'feat', feat: f, mine: false, x: b.x, y: b.y, z: b.z })
       b.feats.length = 0
       this.inside(b)
       cop.lost = d > 40 ? cop.lost + dt : Math.max(0, cop.lost - dt * 0.5)
-      if (cop.lost > 4) this.door(cop)
+      if (cop.lost > HEAT[this.level].door) this.door(cop)
       // Hands on: a moment's grace to wriggle out of it
       const near = d < 1.05 && Math.abs(b.y - me.y) < 1.3
       if (near && b.mood !== 'daze' && this.safe < 0 && me.mood !== 'zip') held = true
@@ -218,14 +259,17 @@ export class Chase {
         b.x -= dx * k
         b.z -= dz * k
       }
-    this.grabbed = clamp(this.grabbed + (held ? dt / 0.32 : -dt / 0.5), 0, 1)
+    this.grabbed = clamp(this.grabbed + (held ? dt / HEAT[this.level].grab : -dt / 0.5), 0, 1)
     if (this.grabbed >= 1) this.tag()
     for (const s of this.stickers) {
       if (s.done || Math.hypot(s.x - me.x, s.z - me.z) > 1.5 || Math.abs(s.y - me.y - 1) > 1.7)
         continue
       s.done = true
       this.trick('Stuck it', 250)
-      this.events.push({ kind: 'stick', left: this.left })
+      const every = HEAT[this.level].mend
+      const back = every > 0 && (STICKERS - this.left) % every === 0 && this.lives < LIVES
+      if (back) this.lives++
+      this.events.push({ kind: 'stick', left: this.left, back })
       if (!this.left) this.events.push({ kind: 'open' })
     }
     if (this.mode === 'stick' && !this.left) {
@@ -251,12 +295,13 @@ export class Chase {
   private tag() {
     this.lives--
     this.grabbed = 0
-    this.safe = 3
+    this.safe = 3.5
+
     this.chain = { points: 0, count: 0, left: 0 }
     this.me.daze(1)
     for (const c of this.cops) {
       if (Math.hypot(c.body.x - this.me.x, c.body.z - this.me.z) < 7) {
-        c.body.daze(2.4)
+        c.body.daze(HEAT[this.level].puff)
         c.wait = 0
       }
     }
