@@ -1,4 +1,5 @@
 import './ui/style.css'
+import { leaveCleanly } from '../../engine/leave'
 import { Game, type Phase } from './game'
 import { LOOKS } from './looks'
 import { formatTime } from './sim/ride'
@@ -95,8 +96,15 @@ async function boot() {
     return
   }
   Object.assign(window, { game })
+  leaveCleanly(game.stage.pipe.renderer)
+  let leaving = false
+  addEventListener('pagehide', () => {
+    leaving = true
+  })
+
   let lost = false
   $('view').addEventListener('webglcontextlost', (e) => {
+    if (leaving) return
     e.preventDefault()
     lost = true
     game.halt()
