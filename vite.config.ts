@@ -7,7 +7,13 @@ export default defineConfig({
     target: 'es2022',
     chunkSizeWarningLimit: 900,
     rollupOptions: {
-      input: { site: 'index.html', downhill: 'downhill/index.html', pirates: 'pirates/index.html', chase: 'chase/index.html' },
+      input: {
+        site: 'index.html',
+        downhill: 'downhill/index.html',
+        pirates: 'pirates/index.html',
+        chase: 'chase/index.html',
+        kites: 'kites/index.html',
+      },
     },
   },
   test: { include: ['tests/unit/**/*.test.ts'], testTimeout: 120000 },

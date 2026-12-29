@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>High Strung</title>
+    <meta name="description" content="One line, one kite, three festivals. Real wind and a real line, in your browser." />
+    <meta name="theme-color" content="#ffffff" />
+    <link rel="icon" href="../games/kites/ui/icon.svg" type="image/svg+xml" />
+    <link rel="preload" href="../engine/fonts/bricolage.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="../engine/fonts/modak.woff2" as="font" type="font/woff2" crossorigin />
+  </head>
+  <body>
+    <canvas id="view" aria-hidden="true"></canvas>
+    <canvas id="sky" aria-hidden="true" hidden></canvas>
+
+    <div id="hud" hidden>
+      <div id="left">
+        <p id="task"></p>
+        <p id="score">0</p>
+      </div>
+      <div id="right">
+        <p id="clock"></p>
+        <p id="medal" hidden><i></i><span></span></p>
+      </div>
+      <p id="say" role="status"></p>
+      <div id="duel" hidden>
+        <div class="bar" id="mine"><span>Your line</span><i></i></div>
+        <div class="bar" id="theirs"><span>Their line</span><i></i></div>
+      </div>
+      <div id="line">
+        <p id="metres"><b>0</b> m of line</p>
+        <div class="bar" id="pull"><span>Pull</span><i></i></div>
+        <div class="bar" id="crew" hidden><span>Crew</span><i></i></div>
+      </div>
+      <p id="help"></p>
+    </div>
+
+    <div id="touch" hidden>
+      <button type="button" id="t-pause" aria-label="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14" /></svg></button>
+      <button type="button" data-press="pull">Pull</button>
+      <button type="button" data-press="give">Let run</button>
+      <button type="button" data-press="close">Look</button>
+    </div>
+
+    <main id="menu" class="card" hidden>
+      <h1>High Strung</h1>
+      <form id="pick">
+        <fieldset id="place"><legend>Festival</legend><div class="places"></div></fieldset>
+        <p id="place-line"></p>
+        <fieldset id="kite"><legend>Kite</legend><div class="kites"></div></fieldset>
+        <fieldset id="who"><legend>Who</legend><div class="row"></div></fieldset>
+        <fieldset id="mode"><legend>How</legend><div class="row"></div></fieldset>
+        <fieldset id="level"><legend>Wind</legend><div class="row"></div></fieldset>
+        <button type="submit" id="start" class="main" disabled>Fly</button>
+      </form>
+      <p class="links"><button type="button" data-settings>Settings</button><a href="../">All games</a><a href="../credits.txt">Credits</a></p>
+    </main>
+
+    <section id="paused" class="card" aria-labelledby="paused-title" hidden>
+      <h2 id="paused-title">Paused</h2>
+      <div class="stack">
+        <button type="button" id="resume" class="main">Keep flying</button>
+        <button type="button" id="p-again" class="plain">Start over</button>
+        <button type="button" class="plain" data-settings>Settings</button>
+        <button type="button" id="quit" class="plain">Leave</button>
+      </div>
+      <p class="rule">Loose line: the kite spins. Tight line: it flies where its nose points.</p>
+      <dl class="keys">
+        <div><dt>Pull line in</dt><dd>W or left click</dd></div>
+        <div><dt>Let line run</dt><dd>S or right click</dd></div>
+        <div><dt>Turn on a loose line</dt><dd>A D</dd></div>
+        <div><dt>Short tug</dt><dd>Space</dd></div>
+        <div><dt>Look closely</dt><dd>Hold Shift</dd></div>
+        <div><dt>Start over</dt><dd>R</dd></div>
+      </dl>
+    </section>
+
+    <section id="done" class="card" aria-labelledby="done-title" hidden>
+      <h2 id="done-title">Done</h2>
+      <p id="done-line"></p>
+      <dl id="facts"></dl>
+      <div class="stack">
+        <button type="button" id="again" class="main">Again</button>
+        <button type="button" id="home" class="plain">Change something</button>
+      </div>
+    </section>
+
+    <dialog id="settings" class="card" aria-labelledby="settings-title">
+      <form method="dialog">
+        <h2 id="settings-title">Settings</h2>
+        <label class="line"><span>Sound</span><input type="range" id="volume" min="0" max="1" step="0.05" /></label>
+        <label class="line"><span>Mute</span><input type="checkbox" id="muted" /></label>
+        <fieldset id="quality"><legend>Picture</legend><div class="row"></div></fieldset>
+        <p id="quality-line"></p>
+        <button type="submit" class="main">Done</button>
+      </form>
+    </dialog>
+
+    <div id="loading" role="status">
+      <p>High Strung</p>
+      <div class="track"><i id="loading-bar"></i></div>
+      <span>Waiting for wind</span>
+    </div>
+
+    <section id="broken" class="card" hidden>
+      <h2 id="broken-title">Something went wrong</h2>
+      <p id="broken-text"></p>
+      <button type="button" id="reload" class="main">Reload</button>
+    </section>
+    <noscript>High Strung needs JavaScript to run.</noscript>
+    <script type="module" src="../games/kites/main.ts"></script>
+  </body>
+</html>
