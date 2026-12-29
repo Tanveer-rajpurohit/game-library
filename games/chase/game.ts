@@ -260,7 +260,8 @@ export class Game {
     const won = g.phase === 'won'
     const time = g.mode === 'endless' || won ? g.clock : 0
     const better = g.mode === 'endless' ? time > old.time : won && (!old.time || time < old.time)
-    this.record = g.score > old.score || better
+    // With stickers it is the time that counts; caught is never a best.
+    this.record = better
     this.save.best[k] = {
       score: Math.max(old.score, Math.round(g.score)),
       time: better ? time : old.time,
@@ -503,6 +504,7 @@ export class Game {
       )
       // A little over the shoulder
       const [ox, oz] = this.aside(over)
+      this.off = [ox, oz]
       const room = this.clear(this.at.x + ox, this.at.y, this.at.z + oz, dir, back)
       this.far = room < this.far ? damp(this.far, room, 30, dt) : damp(this.far, room, 4, dt)
       this.eye.set(
@@ -524,7 +526,7 @@ export class Game {
       cam.position.y -= Math.sin(this.time * 38) * this.kick * 0.045
     cam.lookAt(this.at)
     if (this.phase !== 'menu' && this.phase !== 'paused') {
-      const [ox, oz] = this.aside(over)
+      const [ox, oz] = this.off
       this.at.x -= ox
       this.at.z -= oz
       if (m.mood === 'wall' && !this.stage.still.matches)
@@ -536,16 +538,36 @@ export class Game {
   }
   /** A little over the shoulder, and further aside when the results are up */
   private aside(over: boolean) {
-    const k = !over ? 0.42 : innerWidth > innerHeight ? -0.95 : 0
-    return [-Math.cos(this.yaw) * k, Math.sin(this.yaw) * k] as const
+    const want = !over ? 0.42 : innerWidth > innerHeight ? -0.95 : 0
+    const [sx, sz] = [
+      -Math.cos(this.yaw) * Math.sign(want || 1),
+      Math.sin(this.yaw) * Math.sign(want || 1),
+    ]
+    // Only as far as there is room beside the body, or the view would start inside the wall.
+    const { city } = this.chase
+    let free = Math.abs(want)
+    const y = this.at.y
+    for (let t = 0; t <= Math.abs(want) + 0.26; t += 0.06) {
+      const [x, z] = [this.at.x + sx * t, this.at.z + sz * t]
+      if (
+        city
+          .near(x - 0.02, x + 0.02, z - 0.02, z + 0.02, this.boxes)
+          .some((b) => b.kind !== 'plank' && y > b.y0 - 0.2 && y < b.y1 + 0.2)
+      ) {
+        free = Math.min(free, Math.max(0, t - 0.27))
+        break
+      }
+    }
+    return [sx * free, sz * free] as const
   }
+  private off: readonly [number, number] = [0, 0]
   private tip = 0
 
   private readonly v = new Vector3()
   /** How far back the camera can go before it meets a wall. */
   private clear(x: number, y: number, z: number, d: Vector3, most: number) {
     const { city } = this.chase
-    const r = 0.22
+    const r = 0.2
     for (let t = 0.3; t < most; t += 0.2) {
       const [px, py, pz] = [x + d.x * t, y + d.y * t, z + d.z * t]
       if (py < city.ground(px, pz) + 0.25) return Math.max(0.5, t - 0.25)
