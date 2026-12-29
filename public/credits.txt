@@ -37,6 +37,10 @@ Typefaces
 - Bagel Fat One: Copyright 2022 The Bagel Fat Project Authors (https://github.com/JAMO-TYPEFACE/BagelFat)
 - Tilt Neon: Copyright 2019 The Tilt Project Authors (https://github.com/googlefonts/tilt-type)
 - Rubik Doodle Shadow: Copyright 2020 The Rubik Filtered Project Authors (https://github.com/NaN-xyz/Rubik-Filtered)
+- Modak: Copyright (c) 2015 Ek Type (www.ektype.in)
+- Ma Shan Zheng: Copyright 2018 The Ma Shan Zheng Project Authors (https://github.com/googlefonts/mashanzheng)
+- Chicle: Copyright (c) 2011 Angel Koziupa (sudtipos@sudtipos.com), Copyright (c) 2011 Alejandro Paul (sudtipos@sudtipos.com),
+with Reserved Font Name "Chicle"
 - Monoton: Copyright (c) 2011 by vernon adams (vern@newtypography.co.uk),
 with Reserved Font Names "Monoton"
 
