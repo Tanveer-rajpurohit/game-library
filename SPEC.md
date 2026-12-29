@@ -12,6 +12,9 @@ Status: **approved with changes, 2026-12-29**. Nothing is pushed until Tanveer s
 - Kites use **full simulation** controls, not one button.
 - The chase is fiction and has no violence: being caught means tagged. Running, climbing and the city
   should feel as real as possible.
+- Second round of answers, 2026-12-29: pirates are realistic; the chase has three cities, each with its own look
+  (Old Delhi as a sketch, a neon night city that is realistic, a hillside town in flat colour); kites fly at
+  three festivals (Jaipur, Weifang, Bali). Done means pirates, chase, kites and the main page.
 - The code is pushed to its own repository at Tanveer's request. The site itself is not published yet.
 
 ## The recommendation
@@ -109,15 +112,33 @@ no "Horn OK Please".
 - [x] **D7 Settings and damaged saves.** Check: e2e D7.
 - [x] **D8 Phones.** Lean, slide, jump, pause. Check: e2e D8 on an emulated Pixel 7.
 - [ ] **D9 Rivals worth beating.** Unit tests pass on all roads; needs Tanveer's hands.
-- [ ] **D10 Runs well.** 60 fps at 1080p on the RTX 2050. Measured before the new styles: 9.4 ms at worst.
-      Has to be measured again with nothing else using the graphics card.
+- [x] **D10 Runs well.** 60 fps at 1080p on the RTX 2050. Measured with the new styles on High: 8.1 ms a
+      frame at worst, against 16.7 ms.
 - [ ] **D11 Independent review.** First review done and its bugs fixed. The new styles are not reviewed yet.
 
 Out of scope for now: playing with others online, music, replays.
 
-## Games 2 and 3
+## The main page
 
-Pirate ships and the Delhi rooftop chase get their goal lists here before each one starts.
+- [x] **A1** Every game is listed. A turning table shows a small moving scene for each. Check: e2e A1.
+- [x] **A2** Games open from it and lead back. Leaving a page frees the graphics card. Check: e2e A2.
+- [x] **A3** The list works without 3D and without scripts. Check: e2e A3.
+
+## Game 2: Loose Cannons (pirates)
+
+An open sea with eight islands. Realistic look. Find four pieces of a chart, then take the ship in the storm.
+
+- [x] **P1 Sailing.** Real waves under the hull, wind, three sails, three ships. Check: e2e P1, unit tests.
+- [x] **P2 Guns.** Broadsides with round and chain shot, reload, hits where the balls land. Check: e2e P2, unit tests.
+- [x] **P3 Boarding.** Sword fights with cuts, heavy blows, guard, parry and dodge. No blood: the beaten go over
+      the side. Those beaten stay beaten. Check: e2e P3, unit tests.
+- [x] **P4 Islands.** Land, walk, dig, be ambushed, row back. Check: e2e P4.
+- [x] **P5 Ports and saving.** Repairs, upgrades, ships, eight crew who each change something. Check: e2e P5, unit tests.
+- [x] **P6 Pause, chart, settings, damaged saves.** Check: e2e P6.
+- [x] **P7 An ending.** A test sailor plays the whole story from start to finish on two seas. Check: unit test, e2e P7.
+- [x] **P8 Phones.** Check: e2e P8 on an emulated Pixel 7.
+- [x] **P9 Runs well.** 10.5 ms a frame at worst on High at 1080p on the RTX 2050.
+- [ ] **P10 Independent review.**
 
 ## Technology
 
