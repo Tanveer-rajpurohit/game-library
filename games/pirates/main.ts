@@ -93,6 +93,8 @@ function menu(game: Game) {
     $('carry').hidden = choosing || !v
     $('pick').hidden = !choosing && !!v
     $('back').hidden = !v
+    $('replace').hidden = !v
+
     if (v) {
       const left = PIECES - v.pieces.length
       $('carry-line').textContent =
@@ -224,6 +226,14 @@ async function boot() {
   game.onFrame = (dt) => {
     if (game.phase === 'playing') hud.update(dt)
   }
+  // A key still held from the game must not press the button of the card that just opened.
+  addEventListener(
+    'keydown',
+    (e) => {
+      if (e.repeat && (e.code === 'Space' || e.code === 'Enter')) e.preventDefault()
+    },
+    true,
+  )
   const openChart = () => {
     const box = $<HTMLDialogElement>('chart')
     if (box.open) return box.close()

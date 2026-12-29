@@ -220,3 +220,102 @@ test('P7: the last fight ends the story', async ({ page }) => {
   await page.locator('#sail-on').click()
   await expect.poll(() => mode(page)).toBe('sail')
 })
+
+test('holding the key while entering port does not throw you out again', async ({ page }) => {
+  await open(page, saved({ x: 60, z: -330 }))
+  await page.locator('#continue').click()
+  await expect(page.locator('#use')).toContainText('Enter Lantern Bay', { timeout: 15000 })
+  // Pressing again without letting go is what a held key sends.
+  for (const key of ['Space', 'Enter']) {
+    for (let k = 0; k < 12; k++) {
+      await page.keyboard.down(key)
+      await page.waitForTimeout(40)
+    }
+    await expect(page.locator('#port')).toBeVisible()
+    await page.keyboard.up(key)
+    await expect.poll(() => mode(page)).toBe('port')
+  }
+})
+
+test('mouse: guard and cut together, the pointer is held on foot and given back', async ({
+  page,
+}) => {
+  await open(page, saved())
+  await page.locator('#continue').click()
+  await play(page, (g) => {
+    const v = g.voyage
+    v.spawnIn = 1e9
+    v.captains.length = 0
+    v.board(v.enlist('sloop', 'raider', v.ship.x + 11, v.ship.z + 6, { x: 0, z: 0 }, 0.2))
+    for (const o of v.fight!.all) if (o.team === 1) o.health = 1e6
+    v.fight!.me.health = 1e6
+  })
+  await page.mouse.move(600, 400)
+  await page.mouse.down({ button: 'right' })
+  await expect.poll(() => play(page, (g) => g.input.commands.moves.block)).toBe(true)
+  await play(page, (g) => {
+    const w = window as unknown as { cuts: number }
+    w.cuts = 0
+    const was = g.voyage.step.bind(g.voyage)
+    g.voyage.step = (c) => {
+      if (c.moves.light) w.cuts++
+      was(c)
+    }
+  })
+  await page.mouse.down({ button: 'left' })
+  await expect
+    .poll(() => page.evaluate(() => (window as unknown as { cuts: number }).cuts))
+    .toBeGreaterThan(0)
+  await page.mouse.up({ button: 'left' })
+  await page.mouse.up({ button: 'right' })
+  await expect.poll(() => play(page, (g) => g.input.commands.moves.block)).toBe(false)
+  await expect.poll(() => page.evaluate(() => !!document.pointerLockElement)).toBe(true)
+  await page.keyboard.press('KeyP')
+  await expect(page.locator('#paused')).toBeVisible()
+  await expect.poll(() => page.evaluate(() => !!document.pointerLockElement)).toBe(false)
+})
+
+test('gamepad: Start and B close what is open, and nothing runs behind it', async ({ page }) => {
+  await page.addInitScript(() => {
+    const pad = {
+      connected: true,
+      mapping: 'standard',
+      axes: [0, 0, 0, 0],
+      buttons: Array.from({ length: 17 }, () => ({ pressed: false })),
+    }
+    Object.assign(window, { pad })
+    navigator.getGamepads = () => [pad] as unknown as (Gamepad | null)[]
+  })
+  const tap = async (k: number) => {
+    for (const on of [true, false]) {
+      await page.evaluate(
+        ([i, v]) => {
+          const w = window as unknown as { pad: { buttons: { pressed: boolean }[] } }
+          w.pad.buttons[i as number].pressed = v as boolean
+        },
+        [k, on],
+      )
+      await page.waitForTimeout(120)
+    }
+  }
+  await open(page, saved())
+  await page.locator('#continue').click()
+  await tap(8)
+  await expect(page.locator('#chart')).toBeVisible()
+  await tap(9)
+  await expect(page.locator('#chart')).toBeHidden()
+  await expect.poll(() => play(page, (g) => g.phase)).toBe('playing')
+  await tap(9)
+  await expect(page.locator('#paused')).toBeVisible()
+  await page.locator('#paused [data-settings]').click()
+  await tap(1)
+  await expect(page.locator('#settings')).toBeHidden()
+  await expect(page.locator('#paused')).toBeVisible()
+})
+
+test('starting over says what it costs', async ({ page }) => {
+  await open(page, saved())
+  await expect(page.locator('#replace')).toBeHidden()
+  await page.locator('#fresh').click()
+  await expect(page.locator('#replace')).toBeVisible()
+})
