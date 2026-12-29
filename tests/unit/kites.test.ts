@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { clean } from '../../games/kites/save'
 import { Festival, LEVELS, PLACE_IDS, PLACES, Player } from '../../games/kites/sim/festival'
 import {
   BUILDS,
@@ -168,5 +169,26 @@ describe('the festivals', () => {
     const [a, b] = [play('jaipur', 'patang', 'Fresh', 7), play('jaipur', 'patang', 'Fresh', 7)]
     expect(a.score).toBe(b.score)
     expect(a.me.p).toEqual(b.me.p)
+  })
+})
+
+describe('what is stored', () => {
+  it('takes only what makes sense', () => {
+    const bad = clean({
+      settings: { volume: -3, quality: 1 },
+      pick: {
+        place: 'moon',
+        level: 'Storm',
+        who: 99,
+        kite: { bali: { kind: 'patang', paint: 40 }, weifang: { kind: 'dragon', paint: 9 } },
+      },
+      best: { 'bali-Fresh': { score: 1e99, medal: 12 }, other: 3 },
+    })
+    expect(bad.settings).toEqual({ volume: 0, muted: false, quality: 'auto' })
+    expect(bad.pick).toMatchObject({ place: 'jaipur', level: 'Fresh', who: 5 })
+    expect(bad.pick.kite.bali).toEqual({ kind: 'bebean', paint: 2 })
+    expect(bad.pick.kite.weifang).toEqual({ kind: 'dragon', paint: 1 })
+    expect(bad.best).toEqual({ 'bali-Fresh': { score: 1e6, medal: 3 } })
+    expect(clean('nonsense').pick.place).toBe('jaipur')
   })
 })
