@@ -57,7 +57,7 @@ void main() {
     c = mix(c, mix(uHorizon, white, .45), smoothstep(-w2, w2, k2));
     c = mix(c, white, smoothstep(-w, w, k));
     float line = max(smoothstep(w * 2.6, w * 1.2, abs(k)), smoothstep(w2 * 2., w2 * .9, abs(k2)) * .45);
-    c = mix(c, mix(uLineInk, uZenith, .35), line * step(-.01, d.y) * .8);
+    if (uFlat < 2.5) c = mix(c, mix(uLineInk, uZenith, .35), line * step(-.01, d.y) * .8);
     gl_FragColor = vec4(c, 0.);
     return;
   }
