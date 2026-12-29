@@ -1,0 +1,26 @@
+{
+  "name": "game-library",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --port 5230 --strictPort",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --port 5231 --strictPort",
+    "typecheck": "tsc --noEmit",
+    "lint": "biome check engine games tests downhill",
+    "test": "vitest run",
+    "e2e": "pnpm build && playwright test"
+  },
+  "dependencies": {
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.12",
+    "@playwright/test": "^1.66.1",
+    "@types/three": "^0.187.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  }
+}
