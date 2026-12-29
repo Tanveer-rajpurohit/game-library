@@ -1,0 +1,227 @@
+@font-face {
+  font-family: 'Bricolage Grotesque';
+  src: url('../engine/fonts/bricolage.woff2') format('woff2');
+  font-weight: 200 800;
+  font-display: swap;
+}
+@font-face {
+  font-family: Shrikhand;
+  src: url('../engine/fonts/shrikhand.woff2') format('woff2');
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Grenze Gotisch';
+  src: url('../engine/fonts/grenze.woff2') format('woff2');
+  font-weight: 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: Bungee;
+  src: url('../engine/fonts/bungee.woff2') format('woff2');
+  font-display: swap;
+}
+@font-face {
+  font-family: Monoton;
+  src: url('../engine/fonts/monoton.woff2') format('woff2');
+  font-display: swap;
+}
+
+/* Type steps by 1.333 from 16. Spacing steps by 4. */
+:root {
+  --ink: #0f0f12;
+  --soft: #5c5c66;
+  --ground: #f7dc6b;
+}
+/* The room behind the table takes the colour of the game in front. The script eases the same colours. */
+[data-game='1'] {
+  --ground: #9fd3dc;
+}
+[data-game='2'] {
+  --ground: #c9d6e6;
+}
+[data-game='3'] {
+  --ground: #f3a184;
+}
+* {
+  box-sizing: border-box;
+  margin: 0;
+}
+html {
+  height: 100%;
+  color-scheme: light;
+}
+body {
+  height: 100%;
+  overflow: hidden;
+  background: var(--ground);
+  font:
+    500 16px / 1.35 'Bricolage Grotesque',
+    'Segoe UI',
+    sans-serif;
+  color: var(--ink);
+}
+::selection {
+  background: var(--ink);
+  color: #fff;
+}
+#table {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: pan-y;
+  cursor: grab;
+}
+#table:active {
+  cursor: grabbing;
+}
+main {
+  position: fixed;
+  left: max(32px, env(safe-area-inset-left));
+  top: 50%;
+  translate: 0 -50%;
+  width: 392px;
+  max-height: calc(100dvh - 32px);
+  overflow: auto;
+  scrollbar-width: none;
+  padding: 28px;
+  border-radius: 24px;
+  background: #fff;
+}
+h1 {
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--soft);
+}
+ul {
+  display: grid;
+  gap: 4px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+li {
+  position: relative;
+  margin: 0 -12px;
+  padding: 4px 12px;
+}
+li a {
+  display: flex;
+  align-items: center;
+  min-height: 52px;
+  color: #7a7a85;
+  font-size: 38px;
+  line-height: 1;
+  text-decoration: none;
+}
+li a::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+li a:hover,
+li.on a {
+  color: var(--ink);
+}
+a:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 4px;
+  border-radius: 4px;
+}
+li:has(a:focus-visible) {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+  border-radius: 12px;
+}
+li a:focus-visible {
+  outline: none;
+}
+.brakes {
+  font-family: Shrikhand, serif;
+}
+.cannons {
+  font:
+    700 46px / 1 'Grenze Gotisch',
+    serif;
+}
+.lock {
+  font-family: Bungee, sans-serif;
+  font-size: 29px;
+}
+.sun {
+  font-family: Monoton, sans-serif;
+  font-size: 35px;
+}
+/* Only the game in front says what it is, so the card stays short. */
+li p {
+  height: 0;
+  overflow: hidden;
+  opacity: 0;
+  transition: opacity 180ms;
+}
+li.on p {
+  height: auto;
+  opacity: 1;
+}
+#credits {
+  margin-top: 16px;
+  font-size: 14px;
+}
+#credits a {
+  color: var(--soft);
+  text-underline-offset: 3px;
+}
+body:not(.live) li p {
+  height: auto;
+  opacity: 1;
+}
+@media (max-width: 820px) and (orientation: portrait) {
+  main {
+    left: 8px;
+    right: 8px;
+    top: auto;
+    bottom: max(8px, env(safe-area-inset-bottom));
+    translate: none;
+    width: auto;
+    padding: 20px;
+  }
+  li a {
+    min-height: 46px;
+    font-size: 32px;
+  }
+  .cannons {
+    font-size: 38px;
+  }
+  .lock {
+    font-size: 25px;
+  }
+  .sun {
+    font-size: 29px;
+  }
+}
+@media (max-height: 460px) {
+  main {
+    top: 8px;
+    translate: none;
+    max-height: calc(100dvh - 16px);
+    padding: 16px 20px;
+  }
+  li a {
+    min-height: 44px;
+    font-size: 25px;
+  }
+  .cannons {
+    font-size: 29px;
+  }
+  .lock {
+    font-size: 20px;
+  }
+  .sun {
+    font-size: 23px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  li p {
+    transition: none;
+  }
+}
