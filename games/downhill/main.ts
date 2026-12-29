@@ -175,6 +175,8 @@ async function boot() {
     await menu.travel()
   }
   $('t-pause').onclick = () => game.pause()
+  // A second finger never makes a click while the first is down, so touch counts at once.
+  $('t-pause').addEventListener('pointerdown', () => game.pause())
   for (const b of document.querySelectorAll<HTMLElement>('[data-hold]')) {
     const name = b.dataset.hold!
     b.addEventListener('pointerdown', (e) => {

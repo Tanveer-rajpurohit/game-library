@@ -259,6 +259,8 @@ async function boot() {
   $('resume').onclick = () => game.resume()
   $('p-map').onclick = $('t-map').onclick = openChart
   $('t-pause').onclick = () => game.pause()
+  // A second finger never makes a click while the first is down, so touch counts at once.
+  $('t-pause').addEventListener('pointerdown', () => game.pause())
   $('quit').onclick = $('won-home').onclick = () => {
     game.voyage.carryOn()
     game.store()

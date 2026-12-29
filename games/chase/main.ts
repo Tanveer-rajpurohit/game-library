@@ -11,7 +11,10 @@ import { clock, Hud } from './ui/hud'
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T
 const CARDS = ['menu', 'paused', 'done'] as const
 const MODE_NAMES: Record<Mode, readonly [string, string]> = {
-  stick: ['Stickers', 'Put up six stickers, then get to the party. Three tags and it is over.'],
+  stick: [
+    'Stickers',
+    'Put up six stickers, then get to the party. Three tags and it is over, but stickers can win chances back.',
+  ],
   endless: ['Survive', 'No stickers. Stay free as long as you can. More officers keep coming.'],
   free: ['Free run', 'The roofs are yours. Nobody is after you.'],
 }
@@ -165,14 +168,16 @@ function menu(game: Game) {
   }
 }
 /** Changing city takes a moment; running waits for it. */
+let trip = 0
 async function travel(game: Game) {
+  const mine = ++trip
   const b = $<HTMLButtonElement>('start')
   b.disabled = true
   b.textContent = 'On the way'
   try {
     await game.go(game.save.pick.city)
   } finally {
-    if (game.save.pick.city === document.body.dataset.city) {
+    if (mine === trip) {
       b.disabled = false
       b.textContent = 'Run'
     }
@@ -306,6 +311,8 @@ async function boot() {
   }
   $('quit').onclick = $('home').onclick = () => game.menu()
   $('t-pause').onclick = () => game.pause()
+  // A second finger never makes a click while the first is down, so touch counts at once.
+  $('t-pause').addEventListener('pointerdown', () => game.pause())
   for (const b of document.querySelectorAll<HTMLElement>('[data-press]')) {
     b.addEventListener('pointerdown', (e) => {
       b.setPointerCapture(e.pointerId)
