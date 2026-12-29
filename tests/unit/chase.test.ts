@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { rng } from '../../engine/core/math'
+import { clean } from '../../games/chase/save'
 import { Chase, cityOf, LEVELS, type Level, STICKERS } from '../../games/chase/sim/chase'
 import { CITY_IDS } from '../../games/chase/sim/city'
 import { Pathfinder } from '../../games/chase/sim/cop'
@@ -200,5 +201,19 @@ describe('a chase', () => {
     for (let k = 0; k < 120 * 20; k++) g.step(still())
     expect(g.cops).toHaveLength(0)
     expect(g.phase).toBe('run')
+  })
+})
+
+describe('what is stored', () => {
+  it('takes only what makes sense', () => {
+    const bad = clean({
+      settings: { volume: 9, quality: 'Ultra', look: 'x' },
+      pick: { city: 'x', who: -3 },
+      best: { 'delhi-stick-Normal': { score: 'x', time: -4 }, nonsense: { score: 1, time: 1 } },
+    })
+    expect(bad.settings).toMatchObject({ volume: 1, quality: 'auto', look: 1 })
+    expect(bad.pick).toEqual({ city: 'delhi', mode: 'stick', level: 'Normal', who: 0 })
+    expect(bad.best).toEqual({ 'delhi-stick-Normal': { score: 0, time: 0 } })
+    expect(clean(null).pick.city).toBe('delhi')
   })
 })
