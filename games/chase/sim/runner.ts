@@ -334,7 +334,7 @@ export class Runner {
     this.x = damp(this.x, p.x + nx * 0.34, 14, DT)
     this.z = damp(this.z, p.z + nz * 0.34, 14, DT)
     this.yaw = wrapAngle(this.yaw + wrapAngle(p.yaw - this.yaw) * (1 - Math.exp(-DT * 14)))
-    this.vy = into > 0.2 || c.jump ? 5.4 : into < -0.2 ? -6 : 0
+    this.vy = into > 0.2 || c.jump ? 5.4 : into < -0.2 ? -6 : -1.3
     this.y += this.vy * DT
     if (this.want < 0.08 && this.t > 0.25 && into < 0.2) {
       // Drop off backwards
@@ -351,7 +351,7 @@ export class Runner {
       this.pipe = null
       this.haul(p.y1, -nx, -nz, 0.42)
       this.feat('climb')
-    } else if (this.y < p.y0) {
+    } else if (this.vy < 0 && this.y < p.y0) {
       this.pipe = null
       this.y = p.y0
       this.go('run')
@@ -614,7 +614,12 @@ export class Runner {
     this.highest = this.y
     this.takeOff()
     this.coyote = 0.1
-    if (this.mood === 'climb') return this.go('run')
+    if (this.mood === 'climb') {
+      // Up onto something springy: it throws you on at once.
+      const { on } = this.city.floor(this.x, this.z, this.y + 0.1)
+      if (on?.kind === 'bounce') return this.land(this.y, on, c)
+      return this.go('run')
+    }
     // Over the wall at the edge of a roof with jump held: push off from the top of it.
     if (c.jump && this.city.floor(this.x, this.z, this.y + 0.1).y < this.y - 1.6) {
       const v = Math.max(this.speed, this.top * 0.96)
