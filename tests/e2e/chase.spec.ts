@@ -151,10 +151,63 @@ test('C6: gamepad runs, jumps, and closes what is open', async ({ page }) => {
   await page.evaluate(() => {
     ;(window as unknown as Pad).pad.axes[1] = 0
   })
+  await tap(0)
+  await expect.poll(() => play(page, (g) => g.chase.me.mood), { intervals: [30] }).toBe('run')
+  await play(page, (g) => {
+    const w = window as unknown as { jumps: number }
+    w.jumps = 0
+    const was = g.onEvent
+    g.onEvent = (e) => {
+      if (e.kind === 'feat' && e.mine && e.feat.kind === 'jump') w.jumps++
+      was(e)
+    }
+  })
+  const jumps = () => page.evaluate(() => (window as unknown as { jumps: number }).jumps)
+  await tap(0)
+  await expect.poll(jumps).toBe(1)
+  await expect.poll(() => play(page, (g) => g.chase.me.mood)).toBe('run')
+  // The press that closes the pause card is not a jump.
+  await tap(9)
+  await expect(page.locator('#paused')).toBeVisible()
+  await tap(0)
+  await expect.poll(() => play(page, (g) => g.phase)).toBe('playing')
+  await page.waitForTimeout(300)
+  expect(await jumps()).toBe(1)
   await tap(9)
   await expect(page.locator('#paused')).toBeVisible()
   await page.locator('#paused [data-settings]').click()
   await tap(1)
   await expect(page.locator('#settings')).toBeHidden()
   await expect(page.locator('#paused')).toBeVisible()
+})
+
+test('the view stays out of the wall on either side of you', async ({ page }) => {
+  await open(page)
+  await run(page)
+  for (const side of [1, -1]) {
+    // In a street, right beside a long wall with room behind
+    await play(
+      page,
+      (g, s) => {
+        const { city, me } = g.chase
+        for (const h of city.houses) {
+          const x = s > 0 ? h.x1 + 0.36 : h.x0 - 0.36
+          const z = (h.z0 + h.z1) / 2 + 2
+          if (h.z1 - h.z0 < 10 || city.near(x - 0.3, x + 0.3, z - 8, z + 1).length) continue
+          if (city.near(x + s, x + s * 1.2, z - 8, z + 1).length) continue
+          me.place(x, city.ground(x, z), z, 0)
+          g.yaw = 0
+          return
+        }
+        throw new Error('no such street')
+      },
+      side,
+    )
+    await page.waitForTimeout(900)
+    const back = await play(page, (g) => {
+      const c = g.stage.camera.position
+      return Math.hypot(c.x - g.chase.me.x, c.z - g.chase.me.z)
+    })
+    expect(back, side > 0 ? 'wall on the right' : 'wall on the left').toBeGreaterThan(2.5)
+  }
 })
