@@ -69,7 +69,9 @@ export class Hud {
         .forEach((li, k) => {
           li.classList.toggle('on', k < g.stickers.length - e.left)
         })
-      this.say(e.left ? (e.left === 1 ? 'One to go' : `${e.left} to go`) : 'Now get to the party')
+      this.lives()
+      const go = e.left === 1 ? 'One to go' : `${e.left} to go`
+      this.say(e.left ? (e.back ? `${go}, and a chance back` : go) : 'Now get to the party')
     }
     if (e.kind === 'tag') {
       this.lives()
@@ -171,7 +173,10 @@ export class Hud {
     if (g.clock > 0 && g.phase === 'run') {
       const near = (a: { x: number; z: number }[], r: number) =>
         a.some((p) => Math.hypot(p.x - m.x, p.z - m.z) < r)
-      if (!l.has('jump')) text = `${jump} to jump. Hold it for longer jumps`
+      if (!l.has('jump'))
+        text = touch
+          ? 'Tap Jump at an edge. Hold it to jump further'
+          : 'Space to jump. Hold it to jump further'
       else if (
         !l.has('zip') &&
         near(

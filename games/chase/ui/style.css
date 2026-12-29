@@ -726,6 +726,9 @@ input[type='checkbox']:checked {
       0 0 0 8px var(--card),
       0 28px 0 8px var(--card);
   }
+  #chain {
+    bottom: 136px;
+  }
   #say {
     font-size: 28px;
   }
