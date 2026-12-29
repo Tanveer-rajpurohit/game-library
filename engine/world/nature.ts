@@ -23,7 +23,7 @@ import { U } from '../render/uniforms'
 import { type Land, SIZE } from '../sim/land'
 import { type Scatter, shown, type Things } from '../sim/scatter'
 import type { Look } from './look'
-import { basalt, boulder, broadleaf, bush, leafPicture, pine, tuft } from './plants'
+import { basalt, boulder, broadleaf, bush, leafPicture, palm, pine, tuft } from './plants'
 import { HEIGHT, HILLSHADE } from './terrain'
 
 /** place: x, y, z, size. more: turn, random number */
@@ -367,7 +367,7 @@ export class Nature {
               ? 0.4
               : look.tree.snow * 0.6,
       },
-      uPlant: { value: look.tree.kind === 'broadleaf' ? 2 : 1 },
+      uPlant: { value: look.tree.kind === 'broadleaf' || look.tree.kind === 'palm' ? 2 : 1 },
       uCut: { value: kind === 'tree' && look.tree.kind !== 'basalt' ? 1 : 0 },
       uPlump: { value: look.tree.kind === 'pine' ? 0.72 : 0.8 },
       uSway: {
@@ -385,11 +385,13 @@ export class Nature {
     // --- Trees ---
     const { kind } = look.tree
     const shape = (k: number, near: boolean) =>
-      kind === 'pine'
-        ? pine(11 + k, near)
-        : kind === 'basalt'
-          ? basalt(21 + k, near)
-          : broadleaf(31 + k, near, kind === 'shrub')
+      kind === 'palm'
+        ? palm(41 + k, near)
+        : kind === 'pine'
+          ? pine(11 + k, near)
+          : kind === 'basalt'
+            ? basalt(21 + k, near)
+            : broadleaf(31 + k, near, kind === 'shrub')
     const treeY = heights(things.tree, 0.1)
     const treeList = shown(land, things.tree, share)
     const trees = new Crowd(things.tree, treeY, treeList)
