@@ -175,7 +175,9 @@ export class Stage {
     U.uCloud.value.set(...look.clouds)
     U.uStars.value = look.stars
     U.uWet.value = look.wet
-    U.uFlat.value = look.ink ? 1 : 0
+    U.uFlat.value = look.ink
+      ? { comic: 1, sketch: 2, poster: 3, wash: 4 }[look.ink.how ?? 'comic']
+      : 0
     set(U.uLineInk.value, look.ink?.line ?? [0, 0, 0])
     this.sky.light(this.pipe.renderer)
     this.pipe.setLook(look)

@@ -55,8 +55,12 @@ export interface Look {
   }
   tuft: { dry: RGB; tip: RGB; height: number; bush?: boolean }
   rock: { colour: RGB; cap: RGB; capped: number }
-  /** Drawn like a comic: ink colour, how strong the marker strokes are, steps of light */
-  ink?: { line: RGB; marker: number; steps: number }
+  /** Drawn, not photographed: ink colour, how strong the marker strokes are, steps of light.
+   *  A comic has outlines and flat colour, a sketch is pencil on paper, a poster is flat colour alone,
+   *  a wash is thin ink on wet paper. */
+  ink?: { line: RGB; marker: number; steps: number; how?: 'comic' | 'sketch' | 'poster' | 'wash' }
+  /** Real light, but laid down with a loaded brush: size of the strokes, 1 is normal */
+  brush?: number
   /** Film grain, 1 is barely there */
   grain?: number
   /** Interface accent */
