@@ -8,7 +8,7 @@ import {
   Quaternion,
   Vector3,
 } from 'three'
-import { rng } from '../core/math'
+import { lerp, rng } from '../core/math'
 import { makeNoise } from '../core/noise'
 import type { Look } from './look'
 
@@ -332,6 +332,84 @@ export function boulder(seed: number, detail: number, sharp: number) {
   return g
 }
 
+/** A coconut palm: one leaning trunk and a crown of arching fronds. */
+export function palm(seed: number, near: boolean) {
+  const s = new Shape()
+  const rand = rng(seed)
+  const H = 7.5 + rand() * 3
+  const lean = rand() * 6.28
+  const out = 0.9 + rand() * 1.8
+  const at = (t: number) =>
+    V(Math.cos(lean) * out * t * t, -0.5 + (H + 0.5) * t, Math.sin(lean) * out * t * t)
+  const N = near ? 9 : 4
+  for (let k = 0; k < N; k++)
+    limb(
+      s,
+      at(k / N),
+      at((k + 1) / N),
+      lerp(0.2, 0.11, k / N) * (k ? 1 : 1.35),
+      lerp(0.2, 0.11, (k + 1) / N) * 1.08,
+      near ? 8 : 5,
+      (k / N) * 0.12,
+      0.85,
+    )
+  const top = at(1)
+  const F = near ? 15 : 9
+  for (let k = 0; k < F; k++) {
+    const a = (k / F) * Math.PI * 2 * 2.4 + rand() * 0.5
+    // The youngest fronds stand up, the oldest hang
+    const up = lerp(1.05, -0.35, (k + rand() * 0.6) / F)
+    const long = 3 + rand() * 1.1
+    const dir = V(Math.cos(a), 0, Math.sin(a))
+    const side = V(-Math.sin(a), 0, Math.cos(a))
+    const P = (t: number) =>
+      top
+        .clone()
+        .addScaledVector(dir, long * t * (1 - 0.18 * t))
+        .add(V(0, up * long * t * 0.62 - long * t * t * 0.72, 0))
+    const M = near ? 6 : 3
+    for (const w of [-1, 1]) {
+      const row: number[] = []
+      for (let j = 0; j <= M; j++) {
+        const t = j / M
+        const p = P(t)
+        const wide = 0.62 * (near ? 1 : 1.25)
+        const n = V(0, 1, 0)
+          .addScaledVector(side, w * 0.55)
+          .addScaledVector(dir, t * 0.5)
+          .normalize()
+        const ao = 0.5 + 0.5 * t
+        row.push(s.vert(p, n, 0.5, t, 1, ao, 0.4 + t))
+        row.push(
+          s.vert(
+            p
+              .clone()
+              .addScaledVector(side, w * wide)
+              .add(V(0, -wide * 0.42, 0)),
+            n,
+            0.5 + w * 0.5,
+            t,
+            1,
+            ao,
+            0.4 + t * 1.2,
+          ),
+        )
+      }
+      for (let j = 0; j < M; j++) {
+        const i = j * 2
+        s.index.push(row[i], row[i + 1], row[i + 3], row[i], row[i + 3], row[i + 2])
+      }
+    }
+  }
+  if (near)
+    for (let k = 0; k < 5; k++) {
+      const a = rand() * 6.28
+      const c = top.clone().add(V(Math.cos(a) * 0.22, -0.2 - rand() * 0.12, Math.sin(a) * 0.22))
+      limb(s, c, c.clone().add(V(0, -0.24, 0)), 0.12, 0.09, 6, 0.12, 0.7)
+    }
+  return s.build()
+}
+
 /** A handful of dry blades. */
 export function tuft(seed: number) {
   const s = new Shape()
@@ -413,7 +491,26 @@ export function leafPicture(kind: Look['tree']['kind']) {
   g.fillRect(0, 0, S, S)
   const rand = rng(kind.length * 77)
   g.lineCap = 'round'
-  if (kind === 'pine') {
+  if (kind === 'palm') {
+    // One frond: a rib up the middle with long leaflets on both sides
+    for (let k = 0; k < 64; k++) {
+      const t = k / 64
+      const y = S - 4 - t * (S - 10)
+      const l = S * 0.5 * Math.sin(Math.PI * Math.min(1, t * 0.86 + 0.17)) ** 0.7
+      for (const w of [-1, 1]) {
+        const shade = 80 + rand() * 170
+        const drop = -34 - rand() * 22
+        g.fillStyle = `rgb(255,${shade | 0},0)`
+        g.beginPath()
+        g.moveTo(S / 2, y + 4)
+        g.quadraticCurveTo(S / 2 + w * l * 0.5, y + drop * 0.2 - 3, S / 2 + w * l, y + drop)
+        g.quadraticCurveTo(S / 2 + w * l * 0.5, y + drop * 0.2 + 6, S / 2, y - 4)
+        g.fill()
+      }
+    }
+    g.fillStyle = 'rgb(255,150,0)'
+    g.fillRect(S / 2 - 4, 0, 8, S)
+  } else if (kind === 'pine') {
     const needle = (x: number, y: number, a: number, l: number, shade: number, snow: number) => {
       g.strokeStyle = `rgb(255,${shade | 0},${snow | 0})`
       g.lineWidth = 3.4
