@@ -299,8 +299,9 @@ uniform sampler2D uMap, uBloom;
 uniform vec2 uRes;
 uniform vec4 uGrade;
 uniform vec3 uLow, uHigh, uInk;
-uniform float uTime, uFade, uSmooth, uRush, uFlat, uGrain, uSteps;
-uniform vec3 uLineInk;
+uniform float uTime, uFade, uSmooth, uRush, uFlat, uGrain, uSteps, uBrush;
+uniform vec3 uLineInk, uCam;
+uniform mat4 uUnproject;
 uniform highp sampler2D uDepth;
 float inoise(vec2 p) {
   vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
@@ -373,9 +374,166 @@ vec3 comic(vec2 at) {
   c = mix(c, vec3(1.), ray * smoothstep(.34, .72, length(r * vec2(1., .82)) + inoise(vec2(a * 80., uTime * 9.)) * .1) * uRush * .75);
   return c;
 }
+vec3 spot(vec2 u) {
+  vec4 q = uUnproject * vec4(vec3(u, zAt(u)) * 2. - 1., 1.);
+  return q.xyz / q.w;
+}
+/** Pencil strokes: a little bent, pressed harder here than there, and never quite touching. */
+float strokes(vec2 q, float turn) {
+  q = mat2(cos(turn), sin(turn), -sin(turn), cos(turn)) * q;
+  q.y += (inoise(vec2(q.x * .11, floor(q.y * .25) * 3.1)) - .5) * 1.5;
+  float row = floor(q.y);
+  float press = inoise(vec2(q.x * .13 + row * 5.7, row * 1.37));
+  float thin = .2 + .2 * press;
+  float w = fwidth(q.y);
+  if (w > .8) return thin * press;
+  return smoothstep(thin + w, thin - w * .5, abs(fract(q.y) - .5)) * smoothstep(.12, .5, press);
+}
+vec3 sketch(vec2 at) {
+  float unit = uRes.y / 720.;
+  vec2 px = at * uRes / unit;
+  // Drawn again a few times a second, as in a hand-made film
+  float beat = floor(uTime * 6.);
+  vec2 a = vec2(inoise(px * .02 + beat * 7.7), inoise(px * .02 + 40. + beat * 3.1)) - .5;
+  vec2 b = vec2(inoise(px * .013 + 80. - beat * 5.3), inoise(px * .013 + 20. + beat * 9.1)) - .5;
+  bool sky = zAt(at) >= 1.;
+  vec2 e = 2.2 * unit / uRes;
+  vec2 m = at + a * 3. * unit / uRes;
+  vec3 c = look(m) * .4 + (look(m + e) + look(m - e) + look(m + vec2(e.x, -e.y)) + look(m + vec2(-e.x, e.y))) * .15;
+  c = max(c, 0.) * uGrade.x;
+  float l = dot(c, vec3(.25, .65, .1));
+  float light = pow(min(1.5 * l / (1. + l * .55), 1.), .52);
+  float dark = 1. - light;
+  float tooth = inoise(gl_FragCoord.xy * .55) * .6 + inoise(gl_FragCoord.xy * .21 + 9.) * .4;
+  vec3 paper = vec3(.9, .845, .735) * (.955 + .07 * inoise(px * .012) + .03 * (tooth - .5));
+  vec3 o = paper;
+  vec3 lead = vec3(.034, .03, .042);
+  // The page is not drawn to its edge.
+  vec2 rim = min(at, 1. - at) * vec2(uRes.x / uRes.y, 1.);
+  float page = smoothstep(.0, .11, min(rim.x, rim.y) + (inoise(px * .03) - .5) * .06);
+  if (!sky) {
+    vec3 p = spot(at);
+    vec3 n = abs(normalize(cross(dFdx(p), dFdy(p))));
+    vec2 q = n.y > .6 ? p.xz : n.x > n.z ? p.zy : p.xy;
+    // Strokes lie on the walls and roofs; further away they are drawn larger, one size blending into the next.
+    float far = max(log2(distance(p, uCam) / 5.), -1.5);
+    float size = exp2(-floor(far)) * 15., k = smoothstep(.25, .75, fract(far));
+    vec2 q0 = q * size, q1 = q * size * .5 + 17.;
+    vec3 t = smoothstep(vec3(.2, .5, .68), vec3(.42, .62, .8), vec3(dark + (tooth - .5) * .12));
+    float s = 0.;
+    if (t.x > 0.) s += t.x * .5 * mix(strokes(q0, .72), strokes(q1, .72), k);
+    if (t.y > 0.) s += t.y * .55 * mix(strokes(q0, -.6), strokes(q1, -.6), k);
+    if (t.z > 0.) s += t.z * .6 * mix(strokes(q0 * 1.25, .1), strokes(q1 * 1.25, .1), k);
+    s += smoothstep(.72, .95, dark) * .4;
+    float near = exp(-max(distance(p, uCam) - 60., 0.) * .008);
+    o = mix(o, lead, clamp(s, 0., .92) * (.72 + .5 * tooth) * page * mix(.4, 1., near));
+    // Colour is a wash laid over it afterwards, a touch out of place, and only where there is real colour.
+    vec3 w = max(look(at + (b * 7. + vec2(1.6, -1.2)) * mix(.12, 1., near) * unit / uRes), 0.) * uGrade.x;
+    float hi = max(w.r, max(w.g, w.b)), lo = min(w.r, min(w.g, w.b));
+    float rich = (hi - lo) / max(hi, .001);
+    // Air takes colour away with distance, so far things count as colourful sooner.
+    float wash = smoothstep(mix(.2, .5, near), mix(.5, .82, near), rich) * smoothstep(.015, .1, hi);
+    float pool = .78 + .4 * inoise(px * .035 + 5.) - .1 * tooth;
+    o *= mix(vec3(1.), pow(w / max(hi, .001), vec3(mix(2.2, .8, near))) * 1.02, clamp(wash * pool, 0., 1.) * mix(.8, 1., near));
+    float air = 1. - exp(-max(distance(p, uCam) - 50., 0.) * .0045);
+    o = mix(o, paper, air * .62 * (1. - wash * .6));
+    vec2 h = unit / uRes;
+    vec2 u = at + a * 3.4 * h, r = .5 / uRes;
+    float line = max((outline(u - r, 1.2 * unit) + outline(u + r, 1.2 * unit)) * .5, outline(at + b * 6. * h, 1. * unit) * .6);
+    o = mix(o, lead, line * (.66 + .5 * tooth) * page * (1. - air * .6));
+  } else {
+    // Sky: loose, wide strokes where it is deep, bare paper in the clouds
+    float deep = smoothstep(.42, .75, c.b / max(max(c.r, c.g), .001) * .5);
+    o = mix(o, vec3(.36, .55, .72), deep * .3 * (.7 + .5 * inoise(px * .02)) * page);
+    o = mix(o, lead, strokes(px * vec2(.1, .13), .35) * deep * .1 * page);
+    vec2 h = unit / uRes;
+    o = mix(o, lead, outline(at + a * 3.4 * h, 1.2 * unit) * .8 * page);
+  }
+  return o;
+}
+/** Flat colour, few steps of light, no lines. Shade leans to violet, light to the sun. */
+vec3 poster(vec2 at) {
+  vec3 c = max(look(at), 0.) * uGrade.x;
+  if (zAt(at) >= 1.) return min(c, 1.);
+  float l = max(max(c.r, c.g), c.b) + 1e-4;
+  float t = min(1.5 * l / (1. + l * .7), 1.);
+  float s = t * uSteps, i = floor(s), w = clamp(fwidth(s), .02, .2);
+  float r = (i + smoothstep(.5 - w, .5 + w, fract(s)) + .1) / uSteps;
+  c = c / l * mix(t, r, .82);
+  float g = dot(c, vec3(.2126, .7152, .0722));
+  c = max(g + (c - g) * uGrade.z, 0.);
+  return c * mix(uLow, uHigh, smoothstep(.08, .4, g));
+}
+/** Thin ink on wet paper: tone pools and bleeds, hills sink into mist, and only strong colour keeps its colour. */
+vec3 wash(vec2 at) {
+  float unit = uRes.y / 720.;
+  vec2 px = at * uRes / unit;
+  // Wet edges wander.
+  vec2 bleed = (vec2(inoise(px * .028), inoise(px * .028 + 31.)) - .5) * 9. + (vec2(inoise(px * .13), inoise(px * .13 + 17.)) - .5) * 3.5;
+  vec2 h = unit / uRes;
+  bool sky = zAt(at) >= 1.;
+  vec2 u = at + bleed * h * (sky ? 0. : 1.);
+  vec3 c = vec3(0.);
+  for (int i = 0; i < 6; i++) { float a = float(i) * 1.047; c += look(u + vec2(cos(a), sin(a)) * 3.2 * h); }
+  c = (c / 6. * .75 + look(u) * .25) * uGrade.x;
+  float l = dot(c, vec3(.25, .65, .1));
+  float light = pow(min(1.5 * l / (1. + l * .55), 1.), .5);
+  float fibre = inoise(px * vec2(.7, .22)) * .5 + inoise(px * vec2(.21, .8) + 9.) * .5;
+  vec3 paper = vec3(.905, .87, .785) * (.965 + .05 * inoise(px * .01) + .035 * (fibre - .5));
+  vec3 ink = vec3(.035, .04, .05);
+  if (sky) {
+    // Clouds are paper left bare in a grey sky.
+    float grey = smoothstep(.95, .45, light) * .5 + .08 * inoise(px * vec2(.004, .012) + 3.);
+    return mix(paper, vec3(.52, .6, .63), clamp(grey, 0., .55) * (.75 + .5 * inoise(px * .02)));
+  }
+  vec3 p = spot(at);
+  float d = distance(p, uCam);
+  // Four strengths of ink, each with a darker rim where it dried
+  float dark = (1. - light) * 1.12 + (fibre - .5) * .1 + (inoise(px * .05) - .5) * .13;
+  float s = clamp(dark, 0., 1.) * 4., f = fract(s);
+  float tone = (floor(s) + smoothstep(.35, .65, f)) / 4.;
+  float rim = smoothstep(.12, 0., abs(f - .5)) * .1;
+  float far = 1. - exp(-max(d - 26., 0.) * .0052);
+  // Mist lies low and in bands between the hills.
+  float mist = clamp(far * (.75 + .4 * inoise(vec2(px.x * .004, px.y * .03) + 5.)), 0., 1.) * mix(1., .72, smoothstep(6., 70., p.y));
+  float k = clamp(pow(tone, 1.35) * .92 + rim, 0., 1.) * (1. - mist * .86);
+  vec3 o = mix(paper, ink, k * (.82 + .3 * fibre));
+  vec3 w = max(look(at + bleed * .5 * h), 0.) * uGrade.x;
+  float hi = max(w.r, max(w.g, w.b)), lo = min(w.r, min(w.g, w.b));
+  float rich = smoothstep(mix(.55, .3, far), mix(.85, .6, far), (hi - lo) / max(hi, .001)) * smoothstep(.01, .08, hi);
+  // Colour sinks in unevenly, darker along its edge.
+  vec3 dye = pow(w / max(hi, .001), vec3(mix(.9, 1.7, far))) * mix(.62, 1., light);
+  o = mix(o, paper * dye * 1.04 + .015, rich * (.8 + .25 * inoise(px * .06)) * (1. - mist * .35));
+  // Brush lines: heavy where the brush was pressed, broken where it ran dry
+  float press = .5 + 1.6 * inoise(px * .017 + 60.);
+  float line = outline(at + bleed * .35 * h, press * 1.5 * unit) * smoothstep(.16, .42, inoise(px * vec2(.05, .11)) + .28 * press);
+  return mix(o, ink, clamp(line, 0., 1.) * .82 * (1. - mist * .8));
+}
+/** Oil paint: each spot takes the calmest patch next to it, so edges stay and detail turns into strokes. */
+vec3 oil(vec2 at) {
+  float unit = uRes.y / 720. * uBrush;
+  vec2 q = at * uRes / unit;
+  float turn = inoise(q * .012) * 6.28;
+  mat2 r = mat2(cos(turn), sin(turn), -sin(turn), cos(turn));
+  vec3 best = vec3(0.); float least = 1e9;
+  for (int s = 0; s < 4; s++) {
+    vec2 w = vec2(s == 0 || s == 3 ? 1. : -1., s < 2 ? 1. : -1.);
+    vec3 m = vec3(0.); float v = 0.;
+    for (int i = 0; i < 9; i++) {
+      vec2 o = r * (vec2(float(i % 3) * 1.9, float(i / 3) * .95) * w) * unit / uRes;
+      vec3 c = look(at + o);
+      m += c; float l = lum(c); v += l * l;
+    }
+    m /= 9.;
+    float a = lum(m);
+    v = abs(v / 9. - a * a);
+    if (v < least) { least = v; best = m; }
+  }
+  return best;
+}
 void main() {
   if (uFlat > .5) {
-    vec3 k = comic(vUv);
+    vec3 k = uFlat > 3.5 ? wash(vUv) : uFlat > 2.5 ? poster(vUv) : uFlat > 1.5 ? sketch(vUv) : comic(vUv);
     k = clamp(k, 0., 1.);
     k = mix(k * 12.92, 1.055 * pow(k, vec3(1. / 2.4)) - .055, step(.0031308, k));
     float paper = inoise(gl_FragCoord.xy * .9) - .5;
@@ -384,8 +542,8 @@ void main() {
     return;
   }
   vec2 px = 1. / uRes;
-  vec3 c = look(vUv);
-  if (uSmooth > .5) {
+  vec3 c = uBrush > 0. ? oil(vUv) : look(vUv);
+  if (uSmooth > .5 && uBrush <= 0.) {
     // Finds jagged edges and blends along them.
     vec3 a = look(vUv + px * vec2(-1, -1)), b = look(vUv + px * vec2(1, -1)), d = look(vUv + px * vec2(-1, 1)), e = look(vUv + px * vec2(1, 1));
     float la = lum(a), lb = lum(b), ld = lum(d), le = lum(e), lc = lum(c);
@@ -403,7 +561,7 @@ void main() {
   vec2 q = vUv - .5;
   // Colours split very slightly towards the corners, as in a real lens.
   float split = dot(q, q) * (.0022 + uRush * .003);
-  c.r = mix(c.r, look(vUv - q * split).r, .8); c.b = mix(c.b, look(vUv + q * split).b, .8);
+  if (uBrush <= 0.) { c.r = mix(c.r, look(vUv - q * split).r, .8); c.b = mix(c.b, look(vUv + q * split).b, .8); }
   c += texture2D(uBloom, vUv).rgb * uGrade.w;
   float r2 = dot(q * vec2(.85, 1.), q * vec2(.85, 1.));
   c *= uGrade.x * (1. - r2 * .78);
@@ -412,6 +570,15 @@ void main() {
   c *= mix(uLow, uHigh, smoothstep(.1, .8, l));
   c = pow(clamp(c, 0., 1.), vec3(2.2));
   c = mix(c * 12.92, 1.055 * pow(c, vec3(1. / 2.4)) - .055, step(.0031308, c));
+    if (uBrush > 0.) {
+    // Ridges of paint catch the light, over a woven canvas.
+    vec2 p = gl_FragCoord.xy / (uRes.y / 720.);
+    float turn = inoise(p / uBrush * .012) * 6.28;
+    vec2 w = mat2(cos(turn), sin(turn), -sin(turn), cos(turn)) * p;
+    float ridge = inoise(w * vec2(.09, .75)) - inoise(w * vec2(.09, .75) + vec2(.0, .55));
+    float weave = sin(p.x * 2.2) * sin(p.y * 2.2);
+    c *= 1. + ridge * .17 + weave * .018;
+  }
   float g = fract(sin(dot(gl_FragCoord.xy + fract(uTime) * 61., vec2(12.9898, 78.233))) * 43758.5453) - .5;
   c += g * .022 * uGrain * (1. - l * .6);
   c = mix(c, uInk, uFade);
@@ -481,7 +648,10 @@ export class Pipeline {
     uLineInk: U.uLineInk,
     uGrain: v(1),
     uSteps: v(4),
+    uBrush: v(0),
     uDepth: this.view.uDepth,
+    uUnproject: this.view.uUnproject,
+    uCam: U.uCam,
   }
   readonly blur = v(0.5)
   private shaftPass!: Pass
@@ -582,6 +752,7 @@ export class Pipeline {
     this.film.uGrade.value.set(grade.exposure, grade.contrast, grade.saturation, look.bloom)
     this.film.uGrain.value = look.grain ?? 1
     this.film.uSteps.value = look.ink?.steps ?? 4
+    this.film.uBrush.value = look.brush ?? 0
     this.film.uLow.value.set(...grade.shadows)
     this.film.uHigh.value.set(...grade.lights)
     this.cut()
@@ -671,6 +842,9 @@ export class Pipeline {
     U.uClip.value.set(0, 1, 0, -y + 0.05)
     const on = U.uMirrorOn.value
     U.uMirrorOn.value = 0
+    // Three lamps are plenty in a puddle.
+    const lamps = U.uGlows.value
+    U.uGlows.value = Math.min(lamps, 3)
     // A picture cannot be read while it is being drawn.
     U.uMirror.value = null
     const { renderer } = this
@@ -679,6 +853,7 @@ export class Pipeline {
     renderer.render(scene, cam)
     U.uClip.value.set(0, 0, 0, 1)
     U.uMirrorOn.value = on
+    U.uGlows.value = lamps
     U.uMirror.value = this.mirror.texture
     show()
   }
