@@ -240,6 +240,7 @@ export class Game {
     const busy = v.mode !== 'port' && v.mode !== 'won'
     this.input.mode = v.mode
     if (!playing || !busy) this.input.readMenu()
+    if (!playing || (v.mode !== 'fight' && v.mode !== 'ashore')) this.input.free()
     if (this.phase !== 'paused') {
       this.time += dt
       stage.tick(dt)

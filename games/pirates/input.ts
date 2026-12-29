@@ -55,11 +55,27 @@ export class Input {
   private stick = { id: -1, x0: 0, y0: 0, x: 0, y: 0 }
   private view = { id: -1, x: 0, y: 0 }
   private before: boolean[] = []
+  private readonly surface: HTMLElement
+  /** The mouse is let go by the game itself, not with Escape */
+  private letGo = false
+  /** When Escape last freed the mouse: that press already paused the game */
+  private freed = -1e9
 
   constructor(surface: HTMLElement) {
+    this.surface = surface
+    document.addEventListener('pointerlockchange', () => {
+      if (document.pointerLockElement) return
+      if (!this.letGo && this.active) {
+        this.freed = performance.now()
+        this.onAction('pause')
+      }
+      this.letGo = false
+    })
+
     addEventListener('keydown', (e) => {
       if (e.repeat || document.querySelector('dialog[open]')) return
-      if (e.code === 'Escape' || e.code === 'KeyP') this.onAction('pause')
+      if (e.code === 'KeyP' || (e.code === 'Escape' && performance.now() - this.freed > 400))
+        this.onAction('pause')
       if (e.code === 'KeyM') this.onAction('map')
       if (e.code === 'KeyN') this.onAction('mute')
       const k = this.keys[e.code]
@@ -82,15 +98,23 @@ export class Input {
         return
       }
       if (this.view.id < 0) this.view = { id: e.pointerId, x: e.clientX, y: e.clientY }
-      // On foot the mouse fights: left to cut, right to guard.
-      if (e.pointerType === 'mouse' && this.onFoot)
+      // On foot the mouse looks round without end, so the pointer is held.
+      if (e.pointerType === 'mouse' && this.onFoot && !document.pointerLockElement)
+        Promise.resolve(surface.requestPointerLock?.()).catch(() => {})
+    })
+    // On foot the mouse fights: left to cut, right to guard, also both at once.
+    surface.addEventListener('mousedown', (e) => {
+      if (this.active && this.onFoot && !this.touch && e.button !== 1)
         this.press(e.button === 2 ? 'block' : 'light', true)
+    })
+    addEventListener('mouseup', (e) => {
+      if (!this.touch && e.button !== 1) this.press(e.button === 2 ? 'block' : 'light', false)
     })
     surface.addEventListener('pointermove', (e) => {
       if (e.pointerId === this.stick.id) {
         this.stick.x = clamp((e.clientX - this.stick.x0) / 52, -1, 1)
         this.stick.y = clamp((e.clientY - this.stick.y0) / 52, -1, 1)
-      } else if (e.pointerId === this.view.id) {
+      } else if (e.pointerId === this.view.id && !document.pointerLockElement) {
         this.look.x += e.clientX - this.view.x
         this.look.y += e.clientY - this.view.y
         this.view.x = e.clientX
@@ -104,10 +128,6 @@ export class Input {
     const end = (e: PointerEvent) => {
       if (e.pointerId === this.stick.id) this.stick = { id: -1, x0: 0, y0: 0, x: 0, y: 0 }
       if (e.pointerId === this.view.id) this.view.id = -1
-      if (e.pointerType === 'mouse') {
-        this.press('block', false)
-        this.press('light', false)
-      }
     }
     surface.addEventListener('pointerup', end)
     surface.addEventListener('pointercancel', end)
@@ -129,6 +149,12 @@ export class Input {
     if (touch === this.touch) return
     this.touch = touch
     this.onDevice()
+  }
+  /** Gives the mouse pointer back. */
+  free() {
+    if (document.pointerLockElement !== this.surface) return
+    this.letGo = true
+    document.exitPointerLock()
   }
   release() {
     this.held.clear()
@@ -166,7 +192,12 @@ export class Input {
     this.hit.clear()
     const p = this.pad()
     if (!p) return
-    if (p.hit(9)) this.onAction('pause')
+    const open = document.querySelector<HTMLDialogElement>('dialog[open]')
+    if (p.hit(9) || p.hit(1) || p.hit(8)) {
+      // Whatever lies on top is closed first, and nothing else happens.
+      if (open) return open.close()
+      if (p.hit(9)) this.onAction('pause')
+    }
     if (p.hit(0)) this.onMenu(0)
     if (p.hit(12) || p.hit(14)) this.onMenu(-1)
     if (p.hit(13) || p.hit(15)) this.onMenu(1)
