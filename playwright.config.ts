@@ -5,7 +5,7 @@ export default defineConfig({
   outputDir: 'test-results/e2e',
   timeout: 60000,
   // Each page fills a graphics card, so only two run side by side.
-  workers: 2,
+  workers: 1,
   fullyParallel: true,
   reporter: [['list']],
   use: {
