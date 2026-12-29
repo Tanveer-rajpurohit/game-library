@@ -153,6 +153,40 @@ void main() {
   gl_FragColor = vec4(min(c, vec3(20.)), 1.);
 }`
 
+/** Soft shade where things meet: looks at the depth around each point for anything standing over it. */
+const SHADE = /* glsl */ `
+precision highp float;
+varying vec2 vUv;
+uniform vec2 uRes;
+uniform vec3 uCam;
+uniform float uFrame, uReach, uFlat;
+${DEPTH}
+float ign(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(.06711056, .00583715)))); }
+vec3 at(vec2 u) { return worldAt(u, texture2D(uDepth, u).r); }
+void main() {
+  float z = texture2D(uDepth, vUv).r;
+  vec3 p = worldAt(vUv, z);
+  float d = distance(p, uCam);
+  if (z >= 1. || d > 160. || uFlat > .5) { gl_FragColor = vec4(1.); return; }
+  vec2 px = 1.5 / uRes;
+  vec3 r = at(vUv + vec2(px.x, 0.)) - p, l = p - at(vUv - vec2(px.x, 0.));
+  vec3 u = at(vUv + vec2(0., px.y)) - p, b = p - at(vUv - vec2(0., px.y));
+  // The nearer neighbour is on the same surface, the other may be past an edge.
+  vec3 n = normalize(cross(dot(r, r) < dot(l, l) ? r : l, dot(u, u) < dot(b, b) ? u : b));
+  float turn = ign(gl_FragCoord.xy + 5.3 * mod(uFrame, 8.)) * 6.2832;
+  float shut = 0.;
+  float wide = uReach * uRes.y * .9 / d;
+  for (int i = 0; i < 12; i++) {
+    float k = (float(i) + .5) / 12., a = turn + float(i) * 2.39996;
+    vec2 o = vec2(cos(a), sin(a)) * sqrt(k) * min(wide, uRes.y * .16) / uRes;
+    vec3 v = at(vUv + o) - p;
+    float q = dot(v, v);
+    shut += max(dot(v, n) - .02 - d * .0009, 0.) / (q + .03) * smoothstep(uReach * uReach * 2.4, 0., q);
+  }
+  float open = clamp(1. - shut * .3 * uReach, 0., 1.);
+  gl_FragColor = vec4(vec3(mix(open * open, 1., smoothstep(90., 160., d))), 1.);
+}`
+
 /** Evens out the grain of the light shafts without smearing them over edges. */
 const SMOOTH = /* glsl */ `
 precision highp float;
@@ -176,7 +210,7 @@ void main() {
 const JOIN = /* glsl */ `
 precision highp float;
 varying vec2 vUv;
-uniform sampler2D uMap, uShafts, uSpray;
+uniform sampler2D uMap, uShafts, uSpray, uContact;
 uniform vec3 uCam;
 uniform float uBase;
 ${DEPTH}
@@ -188,6 +222,7 @@ void main() {
   if (c != c) c = vec3(0);
   float z = texture2D(uDepth, vUv).r;
   vec3 to = worldAt(vUv, z), d = normalize(to - uCam);
+  c *= mix(vec3(1.), vec3(texture2D(uContact, vUv).r), .85);
   float air = z >= 1. ? .3 * exp(-max(d.y, 0.) * 18.) + step(d.y, 0.) : 1. - exp(-airBetween(uCam, to, uBase));
   c = mix(c, hazeCol(d), clamp(air, 0., 1.));
   c += texture2D(uShafts, vUv).rgb;
@@ -404,6 +439,8 @@ export class Pipeline {
   private mirror: WebGLRenderTarget
   private readonly shaftA = half()
   private readonly shaftB = half()
+  private readonly shadeA = half()
+  private readonly shadeB = half()
   readonly spray = half()
   private readonly joined = half()
   private readonly moved = half()
@@ -449,6 +486,12 @@ export class Pipeline {
   readonly blur = v(0.5)
   private shaftPass!: Pass
   private motionPass!: Pass
+  /** How far apart two surfaces can be and still shade each other, metres */
+  readonly reach = v(0.9)
+  private readonly shadePass = new Pass(
+    { ...this.view, uCam: U.uCam, uFlat: U.uFlat, uReach: this.reach },
+    SHADE,
+  )
   private readonly smoothPass = new Pass(
     { uMap: v(this.shaftA.texture), uStep: v(new Vector2()), ...this.view },
     SMOOTH,
@@ -492,6 +535,7 @@ export class Pipeline {
         ...this.air,
         uMap: v(null),
         uShafts: v(this.shaftA.texture),
+        uContact: v(this.shadeA.texture),
         uSpray: v(this.spray.texture),
       },
       JOIN,
@@ -541,12 +585,19 @@ export class Pipeline {
     this.film.uLow.value.set(...grade.shadows)
     this.film.uHigh.value.set(...grade.lights)
     this.cut()
+  } /** Changes the air without changing place, for weather that comes and goes. */
+  haze(density: number, sun: readonly number[], far: readonly number[], shafts: number) {
+    this.air.uHaze.value.x = density
+    this.air.uHazeSun.value.set(sun[0], sun[1], sun[2])
+    this.air.uHazeFar.value.set(far[0], far[1], far[2])
+    this.air.uShaft.value = shafts
   }
   /** Compiles every shader side by side, so the first frame does not have to do it one by one. */
   async warm(scene: Scene, casters: Scene, spray: Scene, camera: PerspectiveCamera) {
     const { renderer: r } = this
     const jobs = [
       this.shaftPass.warm(r, this.shaftA),
+      this.shadePass.warm(r, this.shadeA),
       this.smoothPass.warm(r, this.shaftB),
       this.joinPass.warm(r, this.joined),
       this.motionPass.warm(r, this.moved),
@@ -587,7 +638,8 @@ export class Pipeline {
     this.moved.setSize(w, h)
     const hw = Math.ceil(w / 2)
     const hh = Math.ceil(h / 2)
-    for (const t of [this.shaftA, this.shaftB, this.spray]) t.setSize(hw, hh)
+    for (const t of [this.shaftA, this.shaftB, this.shadeA, this.shadeB, this.spray])
+      t.setSize(hw, hh)
     this.downs.forEach((t, k) => {
       t.setSize(Math.max(2, hw >> k), Math.max(2, hh >> k))
     })
@@ -665,7 +717,14 @@ export class Pipeline {
     r.render(spray, camera)
 
     this.shaftPass.run(r, this.shaftA)
+    this.shadePass.run(r, this.shadeA)
     const s = this.smoothPass.material.uniforms
+    s.uMap.value = this.shadeA.texture
+    s.uStep.value.set(1 / this.shadeA.width, 0)
+    this.smoothPass.run(r, this.shadeB)
+    s.uMap.value = this.shadeB.texture
+    s.uStep.value.set(0, 1 / this.shadeA.height)
+    this.smoothPass.run(r, this.shadeA)
     s.uMap.value = this.shaftA.texture
     s.uStep.value.set(1 / this.shaftA.width, 0)
     this.smoothPass.run(r, this.shaftB)
