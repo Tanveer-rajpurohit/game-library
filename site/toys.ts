@@ -619,4 +619,256 @@ function sun(): Toy {
     },
   }
 }
-export const TOYS: readonly (() => Toy | Promise<Toy>)[] = [brakes, cannons, lock, sun]
+/** A little figure in clay: legs, arms and head can be posed by turning the groups. */
+function figure(to: Object3D, top: string, low: string, skin: string, hat: string | null) {
+  const g = new Group()
+  to.add(g)
+  const limb = (x: number, y: number, long: number, r: number, c: string) => {
+    const j = new Group()
+    j.position.set(x, y, 0)
+    g.add(j)
+    mesh(new CylinderGeometry(r, r * 0.8, long, 8), paint(c), j, 0, -long / 2)
+    return j
+  }
+  mesh(new CylinderGeometry(0.075, 0.062, 0.23, 10), paint(top), g, 0, 0.38)
+  mesh(new SphereGeometry(0.07, 14, 10), paint(skin), g, 0, 0.575)
+  if (hat) {
+    mesh(new CylinderGeometry(0.06, 0.07, 0.06, 14), paint(hat), g, 0, 0.625)
+    mesh(new CylinderGeometry(0.072, 0.115, 0.03, 14), paint(hat), g, 0, 0.595)
+  }
+  return {
+    g,
+    legs: [limb(0.036, 0.28, 0.28, 0.034, low), limb(-0.036, 0.28, 0.28, 0.034, low)],
+    arms: [limb(0.088, 0.475, 0.23, 0.026, top), limb(-0.088, 0.475, 0.23, 0.026, top)],
+  }
+}
+/** Roofs of a bright town, somebody in mid-leap, and two officers a jump behind */
+function skrrt(): Toy {
+  const group = new Group()
+  slab(group, '#f4d9b8', '#4a1d5c')
+  const walls = ['#ff6b4a', '#ffb52e', '#2fb7b0', '#f7e6c8', '#4a8fe0', '#f04e6b', '#8fd0a8']
+  const house = (x: number, z: number, w: number, h: number, d: number, k: number) => {
+    const wall = paint(walls[k % walls.length])
+    mesh(new BoxGeometry(w, h, d), wall, group, x, h / 2, z)
+    mesh(new BoxGeometry(w + 0.05, 0.05, d + 0.05), paint('#fff3dc'), group, x, h, z)
+    const glass = paint('#23324a', 0.25)
+    for (let f = 0.24; f < h - 0.14; f += 0.32)
+      for (let i = -1; i <= 1; i += 2) {
+        for (const s of [-1, 1])
+          mesh(
+            new BoxGeometry(0.13, 0.17, 0.02),
+            glass,
+            group,
+            x + (i * w) / 4.2,
+            f,
+            z + (s * d) / 2,
+          )
+        for (const s of [-1, 1])
+          mesh(
+            new BoxGeometry(0.02, 0.17, 0.13),
+            glass,
+            group,
+            x + (s * w) / 2,
+            f,
+            z + (i * d) / 4.2,
+          )
+      }
+  }
+  // Two roofs with a gap between them, and the town behind
+  house(-1.25, 0.85, 1.3, 1.15, 1.15, 0)
+  house(1.15, 0.85, 1.35, 0.92, 1.15, 2)
+  const back = [
+    [-2.05, -0.5, 1.5],
+    [-1.05, -0.6, 1.95],
+    [0, -0.55, 1.35],
+    [1.05, -0.6, 2.1],
+    [2.05, -0.45, 1.45],
+    [-1.3, -1.75, 2.3],
+    [-0.15, -1.8, 1.75],
+    [1.05, -1.75, 2.5],
+  ]
+  back.forEach(([x, z, h], k) => {
+    house(x, z, 0.84, h, 0.84, k + 1)
+    if (k % 3 === 0) {
+      mesh(
+        new CylinderGeometry(0.13, 0.13, 0.22, 14),
+        paint('#1f7fd0'),
+        group,
+        x + 0.15,
+        h + 0.15,
+        z,
+      )
+      mesh(new ConeGeometry(0.14, 0.07, 14), paint('#1f7fd0'), group, x + 0.15, h + 0.29, z)
+    }
+  })
+  // Flags across the street
+  for (let k = 0; k < 11; k++) {
+    const t = (k + 0.5) / 11
+    const f = mesh(
+      new PlaneGeometry(0.11, 0.13),
+      paint(walls[(k * 2) % 6]),
+      group,
+      -0.62 + t * 1.12,
+      0.72 - Math.sin(t * Math.PI) * 0.12,
+      1.36,
+    )
+    f.rotation.y = 0.1
+  }
+  const hero = figure(group, '#ff5a1f', '#1c2030', '#a8714a', '#ffd23e')
+  mesh(new SphereGeometry(0.075, 12, 10), paint('#1668c7'), hero.g, 0, 0.42, -0.09).scale.set(
+    1,
+    1.35,
+    0.7,
+  )
+  const cops = [0, 1].map(() => figure(group, '#f7f7f2', '#1c2030', '#c98f68', '#f7f7f2'))
+  // One long run, over and over: across the first roof, over the gap, along the second
+  const run = (f: typeof hero, at: number, t: number) => {
+    const x = -1.85 + at * 3.6
+    const gap = Math.min(1, Math.max(0, (x + 0.62) / 1.1))
+    const air = Math.sin(gap * Math.PI)
+    f.g.visible = at > 0 && at < 1
+    f.g.position.set(x, (gap < 0.5 ? 1.18 : 0.95) + (gap > 0 && gap < 1 ? air * 0.46 : 0), 0.85)
+    f.g.rotation.set(0, Math.PI / 2, 0)
+    f.g.scale.setScalar(1.45 * Math.min(1, at * 9, (1 - at) * 9) || 0.001)
+    const s = gap > 0 && gap < 1 ? 0.95 : Math.sin(t * 11) * 0.95
+    f.legs[0].rotation.x = -s
+    f.legs[1].rotation.x = s
+    f.arms[0].rotation.x = gap > 0 && gap < 1 ? -2.4 : s
+    f.arms[1].rotation.x = gap > 0 && gap < 1 ? -2.1 : -s
+  }
+  return {
+    group,
+    tick(t) {
+      const loop = (t * 0.21) % 1.35
+      run(hero, loop, t)
+      cops.forEach((c, k) => {
+        run(c, loop - 0.2 - k * 0.12, t + k)
+      })
+    },
+  }
+}
+/** A green hill, a flyer, a fighter kite, a dragon, and wind to hold them up */
+function strung(): Toy {
+  const group = new Group()
+  slab(group, '#8cc152', '#7a4a2c')
+  const hill = mesh(
+    new SphereGeometry(2.2, 40, 20, 0, Math.PI * 2, 0, Math.PI / 2),
+    paint('#9bd05e', 0.95),
+    group,
+    -0.3,
+    0,
+    -0.2,
+  )
+  hill.scale.set(1, 0.34, 0.86)
+  for (const [x, z, s] of [
+    [1.9, 1.1, 0.9],
+    [2.2, -0.6, 1.15],
+    [-2.3, -0.9, 1],
+    [1.3, -1.9, 1.1],
+  ]) {
+    mesh(new CylinderGeometry(0.05, 0.07, 0.4 * s, 8), paint('#6b4526'), group, x, 0.2 * s, z)
+    for (const [dx, dy, dz, r] of [
+      [0, 0.55, 0, 0.3],
+      [0.17, 0.42, 0.08, 0.2],
+      [-0.16, 0.45, -0.05, 0.22],
+    ])
+      mesh(
+        new IcosahedronGeometry(r * s, 1),
+        paint('#4f9a3c', 0.95),
+        group,
+        x + dx * s,
+        dy * s,
+        z + dz * s,
+      )
+  }
+  const flyer = figure(group, '#c2185b', '#2a3348', '#8a5a3c', null)
+  flyer.g.position.set(-0.5, 0.735, 0.35)
+  flyer.g.scale.setScalar(1.5)
+  flyer.g.rotation.set(-0.1, 0.7, 0)
+  for (const a of flyer.arms) a.rotation.x = -2
+  const friend = figure(group, '#ffc21f', '#3a5a8a', '#c98f68', '#e4262c')
+  friend.g.position.set(-1.35, 0.63, 0.55)
+  friend.g.scale.setScalar(1.25)
+  friend.g.rotation.y = 0.9
+  friend.arms[0].rotation.x = -2.8
+  // --- The fighter kite ---
+  const kite = new Group()
+  group.add(kite)
+  const half = (s: number, c: string) => {
+    const g = new BufferGeometry()
+    g.setAttribute(
+      'position',
+      new Float32BufferAttribute([0, 0.42, 0, s * 0.38, 0.03, -0.06, 0, -0.36, 0], 3),
+    )
+    g.setIndex([0, 1, 2])
+    g.computeVertexNormals()
+    mesh(g, paint(c), kite)
+  }
+  half(1, '#e4262c')
+  half(-1, '#ffd23e')
+  const line = new Mesh(new CylinderGeometry(0.006, 0.006, 1, 5), paint('#fff8e8'))
+  group.add(line)
+  // --- The dragon: a head and a row of discs that follow ---
+  const discs = Array.from({ length: 15 }, (_, k) => {
+    const d = mesh(
+      new CylinderGeometry(0.15 - k * 0.006, 0.15 - k * 0.006, 0.025, 18),
+      paint(k % 2 ? '#ffd23e' : '#0f8f86'),
+      group,
+    )
+    return d
+  })
+  const head = new Group()
+  group.add(head)
+  mesh(new SphereGeometry(0.19, 18, 14), paint('#0f8f86'), head).scale.set(1, 0.9, 1.1)
+  for (const s of [-1, 1]) {
+    mesh(new SphereGeometry(0.06, 12, 10), paint('#ffffff', 0.3), head, s * 0.09, 0.09, 0.14)
+    mesh(new SphereGeometry(0.03, 10, 8), paint('#17131f', 0.3), head, s * 0.09, 0.09, 0.19)
+    const horn = mesh(new ConeGeometry(0.035, 0.2, 8), paint('#ffd23e'), head, s * 0.1, 0.22, -0.03)
+    horn.rotation.set(-0.4, 0, s * -0.35)
+  }
+  mesh(new BoxGeometry(0.2, 0.03, 0.12), paint('#e4262c'), head, 0, -0.07, 0.15)
+  const a = new Vector3()
+  const b = new Vector3()
+  const up = new Vector3(0, 1, 0)
+  const path = (t: number, out: Vector3) =>
+    out.set(
+      Math.sin(t * 0.62) * 2.1 + 0.2,
+      2.35 + Math.sin(t * 1.15) * 0.42,
+      -0.5 + Math.cos(t * 0.62) * 0.9,
+    )
+  return {
+    group,
+    tick(t) {
+      kite.position.set(
+        1.0 + Math.sin(t * 0.7) * 0.4,
+        2.15 + Math.sin(t * 1.1) * 0.2,
+        1.15 + Math.cos(t * 0.5) * 0.12,
+      )
+      kite.rotation.set(-0.12, 0.12, Math.sin(t * 1.6) * 0.4 - 0.25)
+      a.set(-0.22, 1.5, 0.66)
+      b.copy(kite.position)
+      line.position.copy(a).add(b).multiplyScalar(0.5)
+      line.scale.y = a.distanceTo(b)
+      line.quaternion.setFromUnitVectors(up, b.sub(a).normalize())
+      path(t, a)
+      path(t + 0.08, b)
+      head.position.copy(a)
+      head.lookAt(group.localToWorld(b))
+      discs.forEach((d, k) => {
+        path(t - 0.11 - k * 0.075, a)
+        path(t - 0.06 - k * 0.075, b)
+        d.position.copy(a)
+        d.quaternion.setFromUnitVectors(up, b.sub(a).normalize())
+      })
+    },
+  }
+}
+
+export const TOYS: readonly (() => Toy | Promise<Toy>)[] = [
+  brakes,
+  cannons,
+  skrrt,
+  strung,
+  lock,
+  sun,
+]
