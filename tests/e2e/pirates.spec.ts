@@ -24,8 +24,12 @@ test('P1: choose a captain, set sail, steer, change sail and shot', async ({ pag
   await sail(page)
   expect(await play(page, (g) => g.voyage.progress.captain)).toBe('marrow')
   await expect(page.locator('#goal')).toContainText('Hog Isle')
-  await page.keyboard.press('KeyW')
-  await page.keyboard.press('KeyW')
+  // Two taps before the game has drawn a single frame still count as two.
+  await page.evaluate(() => {
+    for (let k = 0; k < 2; k++)
+      for (const type of ['keydown', 'keyup'])
+        dispatchEvent(new KeyboardEvent(type, { code: 'KeyW' }))
+  })
   await expect(page.locator('#sails i.on')).toHaveCount(3)
   await expect
     .poll(() => play(page, (g) => g.voyage.ship.speed), { timeout: 15000 })

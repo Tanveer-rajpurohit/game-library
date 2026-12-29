@@ -52,6 +52,9 @@ export class Input {
   private readonly held = new Set<string>()
   private readonly hit = new Set<string>()
   private steer = 0
+  /** Orders for more or less sail since the last step: every tap counts, however quick */
+  private sheets = 0
+
   private stick = { id: -1, x0: 0, y0: 0, x: 0, y: 0 }
   private view = { id: -1, x: 0, y: 0 }
   private before: boolean[] = []
@@ -159,7 +162,8 @@ export class Input {
   release() {
     this.held.clear()
     this.hit.clear()
-    this.steer = 0
+    this.steer = this.sheets = 0
+
     this.stick = { id: -1, x0: 0, y0: 0, x: 0, y: 0 }
     this.view.id = -1
     Object.assign(this.commands, quiet())
@@ -167,7 +171,11 @@ export class Input {
   press(name: string, down: boolean) {
     if (!down) this.held.delete(name)
     else {
-      if (!this.held.has(name)) this.hit.add(name)
+      if (!this.held.has(name)) {
+        this.hit.add(name)
+        if (name === 'raise') this.sheets++
+        if (name === 'lower') this.sheets--
+      }
       this.held.add(name)
     }
   }
@@ -238,8 +246,9 @@ export class Input {
       const want = (has('right') ? 1 : 0) - (has('left') ? 1 : 0)
       this.steer += (want - this.steer) * (1 - Math.exp(-dt * 5))
       c.steer = clamp(this.steer + this.stick.x + (p?.x ?? 0), -1, 1)
-      if (tap('raise') || p?.hit(12)) c.sails = 1
-      else if (tap('lower') || p?.hit(13)) c.sails = -1
+      if (p?.hit(12)) this.sheets++
+      if (p?.hit(13)) this.sheets--
+      c.sails = this.sheets
       c.left ||= tap('fireL') || !!p?.hit(4) || !!p?.hit(6)
       c.right ||= tap('fireR') || !!p?.hit(5) || !!p?.hit(7)
       c.swap ||= tap('swap') || !!p?.hit(3)
@@ -251,7 +260,7 @@ export class Input {
   settle() {
     const c = this.commands
     c.use = c.left = c.right = c.swap = false
-    c.sails = 0
+    c.sails = this.sheets = 0
     c.moves.light = c.moves.heavy = c.moves.dodge = false
   }
 }

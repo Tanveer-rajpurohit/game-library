@@ -58,7 +58,7 @@ export const fresh = (captain = 'crow'): Progress => ({
 export interface Commands {
   steer: number
   /** Raise or lower one sail */
-  sails: -1 | 0 | 1
+  sails: number
   left: boolean
   right: boolean
   swap: boolean
