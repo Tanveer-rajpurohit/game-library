@@ -97,6 +97,10 @@ export class Runner {
   get speed() {
     return Math.hypot(this.vx, this.vz)
   }
+  /** While climbing: how far up and how far in the edge still is */
+  get edge() {
+    return { up: this.to.y - this.y, on: Math.hypot(this.to.x - this.x, this.to.z - this.z) }
+  }
   get ground() {
     return (
       this.mood === 'run' || this.mood === 'slide' || this.mood === 'roll' || this.mood === 'daze'
