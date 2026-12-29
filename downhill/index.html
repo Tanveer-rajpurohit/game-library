@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>No Brakes</title>
+    <meta name="description" content="Race a longboard down four very different hills: a cliff road, a Tokyo back street, a night desert and the Himalaya." />
+    <meta name="theme-color" content="#ffffff" />
+    <link rel="icon" href="../games/downhill/ui/icon.svg" type="image/svg+xml" />
+    <link rel="preload" href="../engine/fonts/bricolage.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="../engine/fonts/shrikhand.woff2" as="font" type="font/woff2" crossorigin />
+  </head>
+  <body>
+    <canvas id="view" aria-hidden="true"></canvas>
+
+    <div id="hud" hidden>
+      <div class="when"><span id="clock">0:00.00</span><small id="gap"></small></div>
+      <svg id="trace" aria-hidden="true"></svg>
+      <p id="shout" role="status"></p>
+      <p id="fast"><span id="speed">0</span> <small>km/h</small></p>
+      <p id="points"><span id="score">0</span><small id="chain"></small></p>
+    </div>
+    <p id="count" aria-live="assertive"></p>
+
+    <div id="touch" hidden>
+      <button type="button" id="t-pause" aria-label="Pause">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14" /></svg>
+      </button>
+      <p id="t-hint">Drag here to lean</p>
+      <button type="button" data-hold="slide">Slide</button>
+      <button type="button" data-hold="jump">Jump</button>
+    </div>
+
+    <main id="menu" class="board" hidden>
+      <h1>No Brakes</h1>
+      <form id="pick">
+        <fieldset id="maps"><legend>Road</legend><div class="roads"></div><p id="map-line"></p></fieldset>
+        <fieldset id="cast"><legend>Rider</legend><div class="grid"></div></fieldset>
+        <fieldset id="hat">
+          <legend>On your head</legend>
+          <div class="row"></div>
+        </fieldset>
+        <div class="two">
+          <fieldset id="helmet"><legend>Helmet colour</legend><div class="dabs"></div></fieldset>
+          <fieldset id="deck"><legend>Board colour</legend><div class="dabs"></div></fieldset>
+        </div>
+        <fieldset id="mode"><legend>Ride</legend><div class="row"></div></fieldset>
+        <fieldset id="level"><legend>The other four are</legend><div class="row"></div></fieldset>
+        <div class="go">
+          <button type="submit" id="start" class="main" disabled>Start</button>
+          <button type="button" class="plain" data-settings>Settings</button>
+        </div>
+      </form>
+      <a href="../">All games</a>
+      <a href="../credits.txt">Credits</a>
+    </main>
+
+    <section id="paused" class="board small" aria-labelledby="paused-title" hidden>
+      <h2 id="paused-title">Paused</h2>
+      <div class="stack">
+        <button type="button" id="resume" class="main">Carry on</button>
+        <button type="button" id="p-reset" class="plain">Back to the road</button>
+        <button type="button" id="p-camera" class="plain">Change camera</button>
+        <button type="button" id="again" class="plain">Start again</button>
+        <button type="button" class="plain" data-settings>Settings</button>
+        <button type="button" id="quit" class="plain">Leave ride</button>
+      </div>
+      <dl class="keys">
+        <div><dt>Lean</dt><dd>A D or left and right</dd></div>
+        <div><dt>Tuck to go faster</dt><dd>W or up</dd></div>
+        <div><dt>Slide to slow down</dt><dd>S, down or space</dd></div>
+        <div><dt>Jump</dt><dd>Hold shift, let go</dd></div>
+        <div><dt>Tricks in the air</dt><dd>E, Q and F</dd></div>
+        <div><dt>Camera</dt><dd>C</dd></div>
+        <div><dt>Back to the road</dt><dd>R</dd></div>
+      </dl>
+    </section>
+
+    <section id="results" class="board small" aria-labelledby="results-title" hidden>
+      <h2 id="results-title">Finish</h2>
+      <p id="results-line"></p>
+      <table id="finishers">
+        <thead><tr><th scope="col">Place</th><th scope="col">Rider</th><th scope="col">Time</th></tr></thead>
+        <tbody id="card"></tbody>
+      </table>
+      <dl class="keys" id="tally"></dl>
+      <div class="stack">
+        <button type="button" id="rematch" class="main">Ride again</button>
+        <button type="button" id="next" class="plain"></button>
+        <button type="button" id="home" class="plain">Change rider or road</button>
+      </div>
+    </section>
+
+    <dialog id="settings" class="board" aria-labelledby="settings-title">
+      <form method="dialog">
+        <h2 id="settings-title">Settings</h2>
+        <label class="line"><span>Sound</span><input type="range" id="volume" min="0" max="1" step="0.05" /></label>
+        <label class="line"><span>Mute</span><input type="checkbox" id="muted" /></label>
+        <label class="line"><span>Camera shake</span><input type="checkbox" id="shake" /></label>
+        <fieldset id="quality"><legend>Picture</legend><div class="row"></div></fieldset>
+        <p id="quality-line"></p>
+        <button type="submit" class="main">Done</button>
+      </form>
+    </dialog>
+
+    <div id="loading" role="status">
+      <p>No Brakes</p>
+      <div class="track"><i id="loading-bar"></i></div>
+      <span>Building the road</span>
+    </div>
+
+    <section id="broken" class="board small" hidden>
+      <h2 id="broken-title">Something went wrong</h2>
+      <p id="broken-text"></p>
+      <button type="button" id="reload" class="main">Reload</button>
+    </section>
+    <noscript>No Brakes needs JavaScript to run.</noscript>
+    <script type="module" src="../games/downhill/main.ts"></script>
+  </body>
+</html>
