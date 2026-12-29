@@ -1,0 +1,61 @@
+import type { Look } from '../../engine/world/look'
+
+const SAND = { kind: 'packedSnow', tint: ['#a88e66', '#cdb588', '#e6d6b0'], relief: 0.55 } as const
+/** Late afternoon in warm seas. The storm is mixed in as you sail into it. */
+export const SEA: Look = {
+  name: 'The Shallow Sea',
+  line: '',
+  sun: { turn: -115, up: 27, colour: [8.2, 6.1, 4.0] },
+  zenith: [0.06, 0.2, 0.6],
+  horizon: [0.5, 0.66, 0.84],
+  glow: [1.5, 1.0, 0.55],
+  bounce: [0.12, 0.17, 0.15],
+  clouds: [0.36, 0.8, 0.42, 2.1],
+  stars: 0,
+  haze: {
+    sun: [1.25, 0.95, 0.66],
+    far: [0.42, 0.58, 0.78],
+    density: 0.00026,
+    height: 160,
+    shafts: 0.35,
+  },
+  grade: {
+    exposure: 0.86,
+    contrast: 1.12,
+    saturation: 1.06,
+    shadows: [0.96, 1, 1.04],
+    lights: [1.04, 1, 0.95],
+  },
+  bloom: 0.1,
+  layers: [
+    SAND,
+    SAND,
+    { kind: 'rock', tint: ['#352f2b', '#6a6056', '#8f8374'], relief: 2.6 },
+    { kind: 'moss', tint: ['#1c2a10', '#3f5a20', '#78853a'], relief: 1.7 },
+  ],
+  tile: [5, 5.5, 15, 4],
+  soft: { amount: 0.05, colour: [1, 0.9, 0.7] },
+  glints: 0.12,
+  worn: [0.2, 0.18, 0.12],
+  press: [0, 0],
+  puddles: 0,
+  wet: 0,
+  mirror: false,
+  lamps: 0,
+  weather: 'spray',
+  spray: [0.8, 0.86, 0.9],
+  thick: 0.5,
+  dirt: { colour: [0.5, 0.42, 0.3], rate: 0, snow: 0 },
+  tree: {
+    kind: 'palm',
+    leaf: [
+      [0.03, 0.075, 0.014],
+      [0.15, 0.2, 0.035],
+    ],
+    bark: [0.2, 0.155, 0.11],
+    snow: 0,
+  },
+  tuft: { dry: [0.06, 0.1, 0.02], tip: [0.32, 0.36, 0.09], height: 0.6 },
+  rock: { colour: [0.17, 0.15, 0.13], cap: [0.12, 0.15, 0.05], capped: 0.4 },
+  accent: '#b3261e',
+}
