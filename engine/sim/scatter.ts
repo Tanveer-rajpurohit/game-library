@@ -48,7 +48,7 @@ export function scatter(land: Land, rules: Rules): Things {
 function sow(land: Land, rule: Rule, seed: number): Scatter {
   const rand = rng(seed)
   const out: number[][] = [[], [], [], [], []]
-  const halfOf = Math.max(...land.routes.map((r) => r.half))
+  const halfOf = Math.max(0, ...land.routes.map((r) => r.half))
   const cells = Math.floor((SIZE - 160) / rule.gap)
   for (let j = 0; j < cells; j++) {
     for (let i = 0; i < cells; i++) {
@@ -75,7 +75,8 @@ function sow(land: Land, rule: Rule, seed: number): Scatter {
 }
 
 /** Close enough to a road to be hit, so it must be solid and must always be drawn. */
-export const inReach = (land: Land, x: number, z: number) => land.toRoad(x, z) <= 60
+export const inReach = (land: Land, x: number, z: number) =>
+  !land.routes.length || land.toRoad(x, z) <= 60
 /** Which things to draw at a quality that shows only a share of the distant ones. */
 export function shown(land: Land, s: Scatter, share: number) {
   const list: number[] = []
