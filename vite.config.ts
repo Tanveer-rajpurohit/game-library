@@ -6,7 +6,9 @@ export default defineConfig({
   build: {
     target: 'es2022',
     chunkSizeWarningLimit: 900,
-    rollupOptions: { input: { site: 'index.html', downhill: 'downhill/index.html' } },
+    rollupOptions: {
+      input: { site: 'index.html', downhill: 'downhill/index.html', pirates: 'pirates/index.html' },
+    },
   },
   test: { include: ['tests/unit/**/*.test.ts'], testTimeout: 120000 },
 })
