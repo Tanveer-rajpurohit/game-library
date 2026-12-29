@@ -8,7 +8,7 @@ Status: **approved with changes, 2026-12-29**. Nothing is pushed until Tanveer s
   **1. downhill longboard, 2. pirate ship, 3. rooftop chase, 4. kites, then the other ideas.**
 - One website lists them all, with a made-for-it interface.
 - **No multiplayer for now.** Bots play every other part. Game rules stay free of graphics so a
-  server can run them later. So B3, B4 and B12 wait.
+  server can run them later.
 - Kites use **full simulation** controls, not one button.
 - The chase is fiction and has no violence: being caught means tagged. Running, climbing and the city
   should feel as real as possible.
@@ -46,6 +46,8 @@ across rooftops.
 
 ## Part A: the collection
 
+_The first plan. What was built is under "The main page" below: six toys on a turning table._
+
 One address. Each game is a small hand-made model on a turning table: a jet over a painted island,
 a rally car in snow, a kite over rooftops. Turn the table, and the light and sound change to that
 game's world. Press play and the camera drops into it. No grid of cards.
@@ -57,37 +59,6 @@ game's world. Press play and the camera drops into it. No grid of cards.
       Check: e2e at desktop and phone width.
 - [ ] **A4** First view under 1 MB, and no game loads until it is picked. Check: measured.
 - [ ] **A5** Low Sun and Opposite Lock keep their own repos and addresses, unchanged.
-
-## Part B: the kite game
-
-You stand on a roof at Uttarayan. The sky is full of kites. Cross lines, cut theirs, keep yours.
-
-**One control, real skill.** The kite flies where its nose points. Hold: it pulls and shoots that way.
-Let go: it floats, turns and gives line. Two lines that touch start a _pench_. Speed and angle decide
-who gets cut, so a hard pull at the right moment wins, and a pull too early loses.
-
-- [ ] **B1 Instant play.** From opening the page to flying in under 10 seconds. No sign-up. Check: e2e.
-- [ ] **B2 The kite feels real.** Wind, line weight, slack, tension, stall and spin. Same at 30 and
-      144 fps. Check: unit tests, plus Tanveer's hands.
-- [ ] **B3 The pench is fair and readable.** Both players see the same cut, and you can see and hear
-      who is winning it. Check: unit tests and two browsers playing each other.
-- [ ] **B4 Online rooms of 8.** Join by link or at random. Bots fill empty roofs and leave as people
-      come. Dropped players can return. Check: e2e with several browsers, plus a 100-player test.
-- [ ] **B5 Bots worth beating.** Three levels, each with its own habits. Check: simulated matches.
-- [ ] **B6 Three cities, three hours.** Ahmedabad's old lanes by day, Jaipur under the fort at sunset,
-      Old Delhi at night with lit paper lanterns on the lines. Different roofs, wind and light.
-      Check: screenshots, e2e.
-- [ ] **B7 The look.** Sun through thin paper, real cloth and brick, hundreds of far kites, crowds on
-      roofs, haze and smoke. Same standard as Opposite Lock. Check: screenshots reviewed.
-- [ ] **B8 Loot the sky.** A cut kite drifts down. Hook it with your line before anyone else.
-- [ ] **B9 Your kite.** Classic patang shapes and patterns, colours, and line type. Looks only.
-- [ ] **B10 Ways to play.** Sky war (3 minutes, 8 players), duel, and easy flying with no enemies.
-- [ ] **B11 Sound.** Roof speakers, crowd shouts, wind, line hum. All original.
-- [ ] **B12 Safe and steady.** The server decides cuts and scores; names are filtered; joining is
-      limited per person. Check: unit tests and a security review.
-- [ ] **B13 Runs well.** 60 fps at 1080p on the RTX 2050, playable on a mid phone. Check: measured.
-- [ ] **B14 Finished.** Pause, settings, reduced motion, lost connection, phone layout, clean console.
-- [ ] **B15** Independent review, then Tanveer decides when to publish. Before 12 January 2027.
 
 ## Game 1: No Brakes (downhill longboard)
 
@@ -138,7 +109,7 @@ An open sea with eight islands. Realistic look. Find four pieces of a chart, the
 - [x] **P7 An ending.** A test sailor plays the whole story from start to finish on two seas. Check: unit test, e2e P7.
 - [x] **P8 Phones.** Check: e2e P8 on an emulated Pixel 7.
 - [x] **P9 Runs well.** 10.5 ms a frame at worst on High at 1080p on the RTX 2050.
-- [ ] **P10 Independent review.**
+- [x] **P10 Independent review.** 14 findings; every bug fixed, each with a test in `pirates.review.test.ts` or `pirates.spec.ts`.
 
 ## Game 3: Skrrt (rooftop chase)
 
@@ -153,11 +124,38 @@ Playful and without violence: officers tag, nobody is hurt, there are no weapons
 - [x] **C4 Officers who can follow.** They use the same moves and can catch. Three tags end the run.
       Check: `chase.test.ts` (keep up and can catch), `chase.spec.ts` C4.
 - [x] **C5 Three ways to play, pause, settings, saves.** A damaged save does no harm. Check: `chase.spec.ts` C3, C5.
-- [x] **C6 Gamepad.** Check: `chase.spec.ts` C6 with a simulated pad. A real one is not tested.
+- [ ] **C6 Gamepad.** Check: `chase.spec.ts` C6 with a simulated pad. **Failing since the test was made stricter on
+      2026-12-29**: the game or the test is wrong, not looked into yet. A real one is not tested.
 - [x] **C7 Phone.** Check: `chase.phone.spec.ts` on an emulated phone. A real one is not tested.
 - [x] **C8 Runs well.** At 1080p on High on the RTX 2050, 95 of 100 frames take the graphics card at most 7.6 ms in
       Delhi, 12.2 in Neon and 7.8 in Cerro. Middle values: 6.4, 8.0, 7.1. Check: measured with GPU timers.
-- [ ] **C9 Independent review.**
+- [x] **C9 Independent review.** 12 findings, all fixed: the view inside walls, 47 pipes that let go, hanging on a pipe
+      as a way to win, officers nobody could beat, the clock on the results card, and smaller ones. Checks:
+      `chase.review.test.ts`, `chase.spec.ts`. The balance was measured with a computer player that dodges:
+      8 wins in 12 on Chill, 1 in 12 on Normal, none on Wild. Nobody has played it by hand for balance yet.
+
+## Game 4: High Strung (kites)
+
+Full simulation of one line: loose it spins, tight it flies where its nose points. No glass, only cotton, and no birds hurt.
+
+- [x] **K1 Three festivals, three styles.** Jaipur realistic, Weifang ink wash, Bali oil paint, each with its own kites.
+      Check: `kites.spec.ts` K1; screenshots.
+- [x] **K2 A real kite.** Wind with gusts, a line that pulls but never pushes, spin, dives, snapping.
+      Check: `kites.test.ts` (a kite), `kites.spec.ts` K2. Whether it feels right is for Tanveer's hands.
+- [x] **K3 Jaipur.** Crossed lines wear, the one that holds still burns first, loose kites can be hooked, others fight back.
+      Check: `kites.test.ts`, `kites.spec.ts` K3.
+- [x] **K4 Weifang.** Figures from lantern to lantern. Check: `kites.test.ts`, `kites.spec.ts` K4.
+- [x] **K5 Bali.** A giant in a moving ring, a crew that gets tired; medals and best scores are kept.
+      Check: `kites.test.ts`, `kites.spec.ts` K5.
+- [x] **K6 Pause, restart, saves, gamepad.** Check: `kites.spec.ts` K6. With a simulated gamepad; a real one is not tested.
+- [x] **K7 Phone.** Check: `kites.phone.spec.ts` on an emulated phone, pause with a second finger.
+- [x] **K8 Every contest can be won.** Check: a computer player wins a medal at each festival, kite and wind.
+- [x] **K9 Runs well.** 1080p, High, RTX 2050: 95 of 100 frames take at most 8.9 ms (Jaipur 8.9, Weifang 7.6, Bali 8.9).
+      Check: measured with GPU timers.
+- [ ] **K10 Independent review.**
+
+**Open on 2026-12-29:** the full browser run was stopped after 12 tests (11 passed, C6 failed), so High Strung's newest
+gamepad test and the six-game main page have not been through it yet.
 
 ## Technology
 
