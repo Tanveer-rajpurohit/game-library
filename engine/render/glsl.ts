@@ -98,6 +98,9 @@ export const LIGHT = /* glsl */ `
 uniform samplerCube uEnv;
 uniform vec3 uLampPos, uLampDir;
 uniform float uLamp;
+uniform int uGlows;
+uniform vec4 uGlowPos[8];
+uniform vec3 uGlowCol[8];
 struct Surf {
   vec3 albedo; vec3 n; float rough; float ao; float metal;
   /** Light passing through: how much, and its colour */
@@ -135,6 +138,15 @@ vec3 shade(Surf s, vec3 p, vec3 v, float sun) {
   vec3 fe = f0 + (max(vec3(1. - s.rough), f0) - f0) * pow(1. - nv, 5.);
   float hide = clamp(pow(nv + s.ao, 2.) - 1. + s.ao, 0., 1.);
   c += envAt(reflect(-v, s.n), s.rough) * fe * hide;
+    for (int i = 0; i < uGlows; i++) {
+    // Signs are wide, so their light wraps round and has no hard spot.
+    vec3 to = uGlowPos[i].xyz - p;
+    float q = length(to), fall = max(1. - q / uGlowPos[i].w, 0.);
+    if (fall <= 0.) continue;
+    vec3 l = to / q;
+    c += uGlowCol[i] * fall * fall / (1. + q * q * .06)
+      * (diff * max(dot(s.n, l) * .75 + .25, 0.) + fr * min(ggx(s.n, v, l, max(s.rough, .3)), 3.));
+  }
   if (uLamp > 0.) {
     vec3 l = normalize(uLampPos - p);
     float a = lampAt(p);

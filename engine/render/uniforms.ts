@@ -62,7 +62,11 @@ export const U = {
   uLamp: v(0),
   uWind: v(new Vector2(1, 0)),
   uWet: v(0),
-  /** 1 when this place is drawn in ink and flat colour instead of real materials */
+  /** Coloured lamps close by: how many, where (and how far they reach), and their light */
+  uGlows: v(0),
+  uGlowPos: v(Array.from({ length: 8 }, () => new Vector4())),
+  uGlowCol: v(Array.from({ length: 8 }, () => new Vector3())),
+  /** 0 real materials, or drawn: 1 comic, 2 pencil sketch, 3 flat poster, 4 ink wash */
   uFlat: v(0),
   /** Ink colour, linear */
   uLineInk: v(new Color()),
