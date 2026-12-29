@@ -26,6 +26,8 @@ import { TOYS, type Toy } from './toys'
 const MOODS = [
   { ground: '#f7dc6b', sun: '#fff1cf', sky: '#fff6d8', from: [-4, 7, 5], power: 3.1 },
   { ground: '#9fd3dc', sun: '#fff3dc', sky: '#d7f2f7', from: [5, 7, 4], power: 3 },
+  { ground: '#f7a8c4', sun: '#fff0dc', sky: '#ffdce8', from: [-5, 7, 4], power: 3 },
+  { ground: '#8fc9f0', sun: '#ffe6bd', sky: '#dcefff', from: [4, 8, 5], power: 3.1 },
   { ground: '#c9d6e6', sun: '#f3f7ff', sky: '#e6eefb', from: [-5, 8, 2], power: 2.9 },
   { ground: '#f3a184', sun: '#ffc08a', sky: '#ffd6c2', from: [-5, 6, 5], power: 3.3 },
 ] as const
@@ -33,6 +35,8 @@ const items = [...document.querySelectorAll<HTMLLIElement>('#games li')]
 const links = items.map((li) => li.querySelector('a')!)
 const still = matchMedia('(prefers-reduced-motion: reduce)')
 let now = 0
+/** How far from the middle of the table each scene stands */
+const RING = 6.3
 
 function choose(k: number) {
   now = (k + items.length) % items.length
@@ -70,13 +74,13 @@ function table(canvas: HTMLCanvasElement) {
   Object.assign(sun.shadow.camera, { left: -6, right: 6, top: 6, bottom: -6, near: 1, far: 24 })
   sun.shadow.radius = 5
   sun.shadow.normalBias = 0.03
-  sun.target.position.set(0, 0, 4.6)
+  sun.target.position.set(0, 0, RING - 0.3)
   scene.add(sky, sun, sun.target)
-  // The table: a wide disc that turns, with one scene at each quarter
+  // The table: a wide disc that turns, with the scenes spread evenly round it
   const disc = new Group()
   scene.add(disc)
   const wood = new Mesh(
-    new CylinderGeometry(8.6, 8.6, 0.3, 120),
+    new CylinderGeometry(RING + 3.7, RING + 3.7, 0.3, 140),
     new MeshStandardMaterial({ color: new Color('#ffffff'), roughness: 0.6 }),
   )
   wood.position.y = -0.66
@@ -91,7 +95,7 @@ function table(canvas: HTMLCanvasElement) {
   const holders = TOYS.map((_, k) => {
     const g = new Group()
     const a = (k / TOYS.length) * Math.PI * 2
-    g.position.set(Math.sin(a) * 4.9, 0, Math.cos(a) * 4.9)
+    g.position.set(Math.sin(a) * RING, 0, Math.cos(a) * RING)
     g.rotation.y = a
     disc.add(g)
     return g
@@ -137,7 +141,9 @@ function table(canvas: HTMLCanvasElement) {
     drag.moved = Math.max(drag.moved, Math.abs(e.clientX - drag.x))
     turn = drag.from + ((e.clientX - drag.x) / innerWidth) * 3.4
     const k = Math.round(-turn / quarter)
-    if (((k % 4) + 4) % 4 !== now) choose(((k % 4) + 4) % 4)
+    const n = TOYS.length
+    const at = ((k % n) + n) % n
+    if (at !== now) choose(at)
   })
   const ray = new Raycaster()
   const end = (e: PointerEvent) => {
@@ -182,7 +188,7 @@ function table(canvas: HTMLCanvasElement) {
     sky.color.lerp(mix.set(m.sky), k)
     sun.intensity = damp(sun.intensity, m.power, 4, dt)
     for (let i = 0; i < 3; i++) pos[i] += (m.from[i] - pos[i]) * k
-    sun.position.set(pos[0], pos[1], pos[2] + 4.6)
+    sun.position.set(pos[0], pos[1], pos[2] + RING - 0.3)
     toys.forEach((toy, i) => {
       if (!toy) return
       const s = damp(toy.group.scale.x, i === now ? 1.08 : 0.86, 5, dt)
@@ -196,8 +202,8 @@ function table(canvas: HTMLCanvasElement) {
     const [px, py] = still.matches || drag ? [0, 0] : [tip.x, tip.y]
     cam.position.x = damp(cam.position.x, px * 1.1, 3, dt)
     cam.position.y = damp(cam.position.y || 5.6, (tall ? 7.4 : 5.4) - py * 0.7, 3, dt)
-    cam.position.z = 4.9 + far * 0.93
-    cam.lookAt(0, 0.75, 4.4)
+    cam.position.z = RING + far * 0.93
+    cam.lookAt(0, 0.75, RING - 0.5)
     gl.render(scene, cam)
   }
   raf = requestAnimationFrame(frame)

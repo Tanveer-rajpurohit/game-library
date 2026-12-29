@@ -26,6 +26,17 @@
   font-display: swap;
 }
 
+@font-face {
+  font-family: 'Bagel Fat One';
+  src: url('../engine/fonts/bagel.woff2') format('woff2');
+  font-display: swap;
+}
+@font-face {
+  font-family: Modak;
+  src: url('../engine/fonts/modak.woff2') format('woff2');
+  font-display: swap;
+}
+
 /* Type steps by 1.333 from 16. Spacing steps by 4. */
 :root {
   --ink: #0f0f12;
@@ -37,9 +48,15 @@
   --ground: #9fd3dc;
 }
 [data-game='2'] {
-  --ground: #c9d6e6;
+  --ground: #f7a8c4;
 }
 [data-game='3'] {
+  --ground: #8fc9f0;
+}
+[data-game='4'] {
+  --ground: #c9d6e6;
+}
+[data-game='5'] {
   --ground: #f3a184;
 }
 * {
@@ -144,6 +161,15 @@ li a:focus-visible {
     700 46px / 1 'Grenze Gotisch',
     serif;
 }
+.skrrt {
+  font-family: 'Bagel Fat One', sans-serif;
+  font-size: 42px;
+  letter-spacing: -0.02em;
+}
+.strung {
+  font-family: Modak, sans-serif;
+  font-size: 40px;
+}
 .lock {
   font-family: Bungee, sans-serif;
   font-size: 29px;
@@ -186,11 +212,17 @@ body:not(.live) li p {
     padding: 20px;
   }
   li a {
-    min-height: 46px;
+    min-height: 40px;
     font-size: 32px;
   }
   .cannons {
     font-size: 38px;
+  }
+  .skrrt {
+    font-size: 35px;
+  }
+  .strung {
+    font-size: 33px;
   }
   .lock {
     font-size: 25px;
@@ -212,6 +244,10 @@ body:not(.live) li p {
   }
   .cannons {
     font-size: 29px;
+  }
+  .skrrt,
+  .strung {
+    font-size: 27px;
   }
   .lock {
     font-size: 20px;
