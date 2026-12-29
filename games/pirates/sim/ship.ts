@@ -150,6 +150,8 @@ export class Ship {
   /** Sails set, easing towards what was asked */
   sails = 0
   hull: number
+  /** Share of the hull that no hit can take: some ships must be won by hand */
+  floor = 0
   /** 1 whole, 0 in shreds */
   canvas = 1
   /** Seconds since it began to go down, or -1 */
@@ -195,7 +197,7 @@ export class Ship {
   }
   hit(damage: number, canvas = 0) {
     if (!this.afloat) return
-    this.hull = Math.max(0, this.hull - damage)
+    this.hull = Math.max(Math.min(this.hull, this.most * this.floor), this.hull - damage)
     this.canvas = Math.max(0, this.canvas - canvas)
     if (this.hull <= 0) this.sinking = 0
   }
