@@ -39,9 +39,27 @@ export class Pathfinder {
     if (me.mood === 'zip' || me.mood === 'daze') return c
     this.look -= dt
     const here = city.houseAt(me.x, me.z)
-    const goal = city.houseAt(to.x, to.z)
+    let goal = city.houseAt(to.x, to.z)
+    if (goal < 0 && to.y > city.ground(to.x, to.z) + 1.5) {
+      // On a plank, a pipe or in the air between two roofs: make for the roof next to it.
+      let near = 6
+      for (const h of city.houses) {
+        const d = Math.hypot(
+          Math.max(h.x0 - to.x, to.x - h.x1, 0),
+          Math.max(h.z0 - to.z, to.z - h.z1, 0),
+        )
+        if (d < near) {
+          near = d
+          goal = h.id
+        }
+      }
+    }
+
     const roof = here >= 0 && me.y > city.houses[here].y1 - 0.3
-    const upThere = goal >= 0 && to.y > city.houses[goal].y1 - 0.6
+    const upThere =
+      goal >= 0 &&
+      (to.y > city.houses[goal].y1 - 0.6 ||
+        (city.houseAt(to.x, to.z) < 0 && to.y > city.ground(to.x, to.z) + 1.5))
     let [tx, tz] = [to.x, to.z]
     if (me.mood === 'pipe') {
       c.x = Math.sin(me.pipe!.yaw)
