@@ -489,13 +489,16 @@ vec3 wash(vec2 at) {
   vec3 p = spot(at);
   float d = distance(p, uCam);
   // Four strengths of ink, each with a darker rim where it dried
-  float dark = (1. - light) * 1.12 + (fibre - .5) * .1 + (inoise(px * .05) - .5) * .13;
+  float far = 1. - exp(-max(d - 26., 0.) * .0052);
+  float dark = (1. - light) * 1.12 + (fibre - .5) * .08 + (inoise(px * .05) - .5) * .13 * smoothstep(.1, .5, 1. - light);
+  // Hills: one loaded stroke each, darkest at the top, nothing left at the foot
+  float hill = smoothstep(130., 420., d) * smoothstep(12., 230., p.y);
+  dark = mix(dark, .2 + .42 * smoothstep(20., 260., p.y) + (1. - light) * .5 + (inoise(px * vec2(.03, .012)) - .5) * .22, hill);
   float s = clamp(dark, 0., 1.) * 4., f = fract(s);
   float tone = (floor(s) + smoothstep(.35, .65, f)) / 4.;
   float rim = smoothstep(.12, 0., abs(f - .5)) * .1;
-  float far = 1. - exp(-max(d - 26., 0.) * .0052);
   // Mist lies low and in bands between the hills.
-  float mist = clamp(far * (.75 + .4 * inoise(vec2(px.x * .004, px.y * .03) + 5.)), 0., 1.) * mix(1., .72, smoothstep(6., 70., p.y));
+  float mist = clamp(far * (.75 + .4 * inoise(vec2(px.x * .004, px.y * .03) + 5.)), 0., 1.) * mix(1., mix(.5, .74, smoothstep(500., 1100., d)), smoothstep(14., 190., p.y));
   float k = clamp(pow(tone, 1.35) * .92 + rim, 0., 1.) * (1. - mist * .86);
   vec3 o = mix(paper, ink, k * (.82 + .3 * fibre));
   vec3 w = max(look(at + bleed * .5 * h), 0.) * uGrade.x;
@@ -507,7 +510,7 @@ vec3 wash(vec2 at) {
   // Brush lines: heavy where the brush was pressed, broken where it ran dry
   float press = .5 + 1.6 * inoise(px * .017 + 60.);
   float line = outline(at + bleed * .35 * h, press * 1.5 * unit) * smoothstep(.16, .42, inoise(px * vec2(.05, .11)) + .28 * press);
-  return mix(o, ink, clamp(line, 0., 1.) * .82 * (1. - mist * .8));
+  return mix(o, ink, clamp(line, 0., 1.) * .82 * (1. - mist * .8) * (1. - hill * .8));
 }
 /** Oil paint: each spot takes the calmest patch next to it, so edges stay and detail turns into strokes. */
 vec3 oil(vec2 at) {
