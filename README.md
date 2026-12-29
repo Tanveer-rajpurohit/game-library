@@ -6,8 +6,8 @@ Browser games built on one shared 3D engine. No sign-up, no download, no server.
 | ------------- | --------------------------------------------------------------------- | -------- |
 | **No Brakes** | Downhill longboard racing. Four hills, each drawn in its own art style | Playable |
 | **Loose Cannons** | Pirates on an open sea: sail, fire, board, dig, and take the ship in the storm | Playable |
-| Rooftop chase | Playful, non-violent running and climbing in three cities             | Next     |
-| Kites         | A full kite-flying simulation at three festivals                      | Planned  |
+| **Skrrt** | A rooftop chase through three towns, each drawn in its own style. Six stickers, four officers, one party | Playable |
+| Kites         | A full kite-flying simulation at three festivals                      | Next     |
 
 Two earlier games live in their own repositories: [Opposite Lock](https://github.com/Tanveer-rajpurohit/opposite-lock)
 (rally) and [Low Sun](https://github.com/Tanveer-rajpurohit/low-sun) (jets).
@@ -43,6 +43,23 @@ A realistic sea with eight islands, two ports, traders, raiders, the navy, and a
 | Board, land           | Space        | Dodge   | Shift                     |
 | Chart                 | M            | Dig     | Hold space                |
 
+## Skrrt
+
+- **Old Delhi**: pencil on paper, with a wash of colour, kites overhead
+- **Neon Quarter**: a wet night, as real as it gets
+- **Cerro Alegría**: flat paint and sun on a hill above the sea
+
+Put up six stickers and get to the party before three tags. Or stay free as long as you can, or run alone.
+
+| Do this                          | Keys       | Gamepad     | Phone        |
+| -------------------------------- | ---------- | ----------- | ------------ |
+| Run                              | W A S D    | Left stick  | Drag left    |
+| Look round                       | Mouse      | Right stick | Drag right   |
+| Jump, climb, grab cable or pipe  | Space      | A           | Jump         |
+| Run along a wall, push off edges | Hold space | Hold A      | Hold Jump    |
+| Slide, roll when landing         | Shift      | B           | Slide        |
+| Start over                       | R          | Back        | Pause menu   |
+
 ## Run it
 
 ```bash
@@ -71,4 +88,4 @@ Notes worth knowing:
 ## Credits
 
 People and animals: Microsoft Rocketbox (MIT). Typefaces: Bricolage Grotesque, Shrikhand, Dela Gothic One,
-Bungee, Monoton and Grenze Gotisch (SIL Open Font License). Full texts in [public/credits.txt](public/credits.txt).
+Bungee, Monoton, Grenze Gotisch, Bagel Fat One, Tilt Neon and Rubik Doodle Shadow (SIL Open Font License). Full texts in [public/credits.txt](public/credits.txt).
