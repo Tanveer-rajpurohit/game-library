@@ -1,9 +1,9 @@
-No Brakes: credits
-==================
+Game library: credits
+=====================
 
 People and animals
 ------------------
-Microsoft Rocketbox avatar library, changed for this game.
+Microsoft Rocketbox avatar library, changed for these games.
 
 MIT License
 
@@ -33,6 +33,7 @@ Typefaces
 - Shrikhand: Copyright (c) 2015 Jonny Pinhorn (jonpinhorn.typedesign@gmail.com)
 - Dela Gothic One: Copyright 2020 The Dela Gothic Project Authors (https://github.com/syakuzen/DelaGothic)
 - Bungee: Copyright 2023 The Bungee Project Authors (https://github.com/djrrb/Bungee)
+- Grenze Gotisch: Copyright 2020 The Grenze Gotisch Project Authors (https://github.com/Omnibus-Type/Grenze-Gotisch)
 - Monoton: Copyright (c) 2011 by vernon adams (vern@newtypography.co.uk),
 with Reserved Font Names "Monoton"
 
