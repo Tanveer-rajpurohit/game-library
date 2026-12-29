@@ -140,6 +140,25 @@ An open sea with eight islands. Realistic look. Find four pieces of a chart, the
 - [x] **P9 Runs well.** 10.5 ms a frame at worst on High at 1080p on the RTX 2050.
 - [ ] **P10 Independent review.**
 
+## Game 3: Skrrt (rooftop chase)
+
+Playful and without violence: officers tag, nobody is hurt, there are no weapons.
+
+- [x] **C1 Three towns, three styles.** Old Delhi in pencil, Neon Quarter realistic, Cerro Alegría in flat colour.
+      Check: `chase.spec.ts` opens and runs in each; screenshots.
+- [x] **C2 Real free running.** Run, jump, vault, climb, wall run, slide, roll, cable, pipe, springy landings.
+      Check: `chase.test.ts` (free running), `chase.spec.ts` C2.
+- [x] **C3 A run with a goal.** Six stickers, then the party; best time is kept. Check: `chase.spec.ts` C3, and a
+      played run through every town in `chase.test.ts`.
+- [x] **C4 Officers who can follow.** They use the same moves and can catch. Three tags end the run.
+      Check: `chase.test.ts` (keep up and can catch), `chase.spec.ts` C4.
+- [x] **C5 Three ways to play, pause, settings, saves.** A damaged save does no harm. Check: `chase.spec.ts` C3, C5.
+- [x] **C6 Gamepad.** Check: `chase.spec.ts` C6 with a simulated pad. A real one is not tested.
+- [x] **C7 Phone.** Check: `chase.phone.spec.ts` on an emulated phone. A real one is not tested.
+- [x] **C8 Runs well.** At 1080p on High on the RTX 2050, 95 of 100 frames take the graphics card at most 7.6 ms in
+      Delhi, 12.2 in Neon and 7.8 in Cerro. Middle values: 6.4, 8.0, 7.1. Check: measured with GPU timers.
+- [ ] **C9 Independent review.**
+
 ## Technology
 
 | Server option                      | For                                                                     | Against                                              |
