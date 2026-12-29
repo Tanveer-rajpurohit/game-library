@@ -666,15 +666,16 @@ export class City {
       y1: b.y1 + 2.25,
     }
     // Nothing may stand in the way of whoever hangs from it.
-    for (let k = 1; k < 24; k++) {
-      const t = k / 24
+    const steps = Math.ceil(l / 0.25)
+    for (let k = 1; k < steps; k++) {
+      const t = k / steps
       const [x, y, zz] = [
         z.x0 + (z.x1 - z.x0) * t,
         z.y0 + (z.y1 - z.y0) * t - Math.sin(Math.PI * t) * l * 0.015,
         z.z0 + (z.z1 - z.z0) * t,
       ]
       for (const o of this.near(x - 0.5, x + 0.5, zz - 0.5, zz + 0.5, SCRATCH))
-        if (o.y1 > y - 2.05) return o.on === a.id && t < 0.1 ? null : null
+        if (o.y1 > y - 2.05) return null
     }
     return z
   }
