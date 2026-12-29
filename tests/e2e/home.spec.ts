@@ -25,6 +25,22 @@ test('A2: both games here open, and lead back', async ({ page }) => {
     await expect(page.locator('#games')).toBeVisible()
   }
 })
+test('the back shortcut of the browser still works', async ({ page }) => {
+  await page.goto('/?before')
+  await page.goto('/')
+  await expect(page.locator('body')).toHaveAttribute('data-game', '0')
+  await page.keyboard.press('Alt+ArrowLeft')
+  await page.waitForTimeout(300)
+  if (page.url().endsWith('/')) await expect(page.locator('body')).toHaveAttribute('data-game', '0')
+})
+test('A3: without a graphics card the full list shows', async ({ page }) => {
+  await page.addInitScript(() => {
+    HTMLCanvasElement.prototype.getContext = () => null
+  })
+  await page.goto('/')
+  await expect(page.locator('#games a').first()).toBeVisible()
+  for (const p of await page.locator('#games p').all()) await expect(p).toBeVisible()
+})
 test('A3: the list works without 3D and without scripts', async ({ browser }) => {
   const c = await browser.newContext({
     javaScriptEnabled: false,

@@ -43,7 +43,16 @@ function choose(k: number) {
 }
 
 function table(canvas: HTMLCanvasElement) {
-  const gl = new WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' })
+  // Asked for here, so that a computer without 3D gets the plain list and no error.
+  const context = canvas.getContext('webgl2', {
+    antialias: true,
+    powerPreference: 'high-performance',
+  })
+  if (!context) {
+    canvas.hidden = true
+    return
+  }
+  const gl = new WebGLRenderer({ canvas, context })
   gl.outputColorSpace = SRGBColorSpace
   gl.toneMapping = NeutralToneMapping
   gl.shadowMap.enabled = true
@@ -154,7 +163,7 @@ function table(canvas: HTMLCanvasElement) {
   let raf = 0
   const frame = (at: number) => {
     raf = requestAnimationFrame(frame)
-    const dt = Math.min(0.05, (at - last) / 1000)
+    const dt = Math.min(0.05, Math.max(0, at - last) / 1000)
     last = at
     t += still.matches ? 0 : dt
     if (!drag) {
@@ -215,7 +224,7 @@ items.forEach((li, k) => {
 })
 addEventListener('keydown', (e) => {
   const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]
-  if (!step) return
+  if (!step || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return
   e.preventDefault()
   choose(now + step)
   links[now].focus()
