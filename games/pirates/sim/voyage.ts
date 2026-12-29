@@ -12,6 +12,8 @@ export type Mode = 'sail' | 'fight' | 'ashore' | 'port' | 'won'
 export type Upgrade = 'hull' | 'guns' | 'sails'
 export const MOST = 3
 export const PIECES = 4
+/** The last ship never sinks from hits: it has to be taken by hand. */
+const BOSS_FLOOR = 0.15
 export const CHART_PRICE = 500
 export const SHIP_PRICE: Record<ShipKind, number> = { sloop: 0, brig: 1200, galleon: 3800 }
 
@@ -141,8 +143,23 @@ export class Voyage {
     this.sea = new Sea((x, z) => -ground(x, z), STORM)
     this.outfit()
     this.ship.place(progress.x, progress.z, progress.yaw, this.sea)
-    if (this.depth(progress.x, progress.z) < 8) this.harbour(island('lantern'))
+    this.float()
+
     this.special()
+  }
+  /** Moves the ship to the nearest water that carries it, if it is not in any. */
+  private float() {
+    const s = this.ship
+    const need = s.def.deep + 0.4
+    if (this.depth(s.x, s.z) > need) return
+    for (let r = 4; r < 700; r += 6)
+      for (let k = 0; k < 24; k++) {
+        const a = (k / 24) * Math.PI * 2
+        const [x, z] = [s.x + Math.sin(a) * r, s.z + Math.cos(a) * r]
+        if (this.depth(x, z) < need + 1.5) continue
+        return s.place(x, z, s.yaw, this.sea)
+      }
+    this.harbour(island('lantern'))
   }
   depth = (x: number, z: number) => -this.ground(x, z)
   has(id: string) {
@@ -182,8 +199,11 @@ export class Voyage {
       p.x = this.ship.x
       p.z = this.ship.z
       p.yaw = this.ship.yaw
+      return p
     }
-    return p
+    // Going down: what is saved is what is left afterwards.
+    const { gold, port } = this.loss()
+    return { ...p, gold, hull: 0.6, x: port.x, z: port.z }
   }
 
   // --- Where to go next ---
@@ -193,6 +213,9 @@ export class Voyage {
     if (p.won) return at('lantern', 'The sea is yours. Go where you like')
     if (!p.pieces.includes('hog')) return at('hog', 'Dig at the red cross on Hog Isle')
     if (!p.pieces.includes('vixen')) {
+      const c = this.crates.find((q) => q.piece === 'vixen')
+      if (c) return { text: 'Pick up the chart piece the Vixen left', x: c.x, z: c.z }
+
       const v = this.captains.find((c) => c.role === 'vixen')
       return {
         text: 'Catch the Vixen near Cinder and board her',
@@ -227,6 +250,7 @@ export class Voyage {
     tune = {},
   ) {
     const s = new Ship(kind, tune)
+    if (role === 'boss') s.floor = BOSS_FLOOR
     s.place(x, z, Math.atan2(goal.x - x, goal.z - z), this.sea)
     s.sails = 2
     const b = new Battery(s, this.rand)
@@ -241,7 +265,12 @@ export class Voyage {
   private special() {
     const p = this.progress
     const there = (r: Role) => this.captains.some((c) => c.role === r && c.ship.afloat)
-    if (!p.pieces.includes('vixen') && p.pieces.includes('hog') && !there('vixen'))
+    if (
+      !p.pieces.includes('vixen') &&
+      p.pieces.includes('hog') &&
+      !there('vixen') &&
+      !this.crates.some((c) => c.piece === 'vixen')
+    )
       this.enlist('brig', 'vixen', -1010, 60, { x: -900, z: -150 }, 0.55, { speed: 0.86 })
     if (p.pieces.length >= PIECES && !p.won && !there('boss'))
       this.enlist('galleon', 'boss', -1130, 1080, { x: -1000, z: 1000 }, 0.85, {
@@ -438,9 +467,7 @@ export class Voyage {
     else {
       const chain = h.ball.shot === 'chain'
       const c = this.captains.find((o) => o.ship === h.on)
-      const safe = c?.role === 'boss' && h.on.hull / h.on.most < 0.16
-      // The last ship has to be taken by hand.
-      h.on.hit(safe ? 0 : (chain ? 2.2 : 9.5) * h.ball.power, chain ? 0.075 : 0.012)
+      h.on.hit((chain ? 2.2 : 9.5) * h.ball.power, chain ? 0.075 : 0.012)
       this.events.push({
         kind: chain && h.y > h.on.y + h.on.def.deck + 1 ? 'tear' : 'crack',
         x: h.x,
@@ -613,27 +640,28 @@ export class Voyage {
   weak(o: Captain) {
     return o.ship.hull / o.ship.most < 0.5 || o.ship.canvas < 0.45
   }
+  /** What sinking costs, and the port it ends in. */
+  private loss() {
+    const far = (i: Island) => Math.hypot(i.x - this.ship.x, i.z - this.ship.z)
+    const port = ISLANDS.filter((i) => i.kind === 'port').sort((a, b) => far(a) - far(b))[0]
+    return { gold: this.progress.gold - Math.round(this.progress.gold * 0.25), port }
+  }
   /** Sunk: washed up in the nearest port, poorer but alive. */
   private wreck() {
     const p = this.progress
-    const lost = Math.round(p.gold * 0.25)
-    p.gold -= lost
-    const ports = ISLANDS.filter((i) => i.kind === 'port')
-    ports.sort(
-      (a, b) =>
-        Math.hypot(a.x - this.ship.x, a.z - this.ship.z) -
-        Math.hypot(b.x - this.ship.x, b.z - this.ship.z),
-    )
+    const { gold, port } = this.loss()
+    const lost = p.gold - gold
+    p.gold = gold
     this.ship.hull = this.ship.most * 0.6
     this.ship.sinking = -1
     this.ship.canvas = 1
     this.wanted = 0
     this.events.push({ kind: 'lost' })
-    this.harbour(ports[0])
+    this.harbour(port)
     this.say(
       lost
-        ? `Fished out at ${ports[0].name}. ${lost} gold went down with her`
-        : `Fished out at ${ports[0].name}`,
+        ? `Fished out at ${port.name}. ${lost} gold went down with her`
+        : `Fished out at ${port.name}`,
     )
   }
   /** Anchors off a port. `enter` opens it. */
@@ -736,21 +764,27 @@ export class Voyage {
     const mine = CREW.findIndex((m) => m.id === this.progress.captain)
     const me = new Fighter(mine, 0, 'hand', true, hearty)
     me.damage = hard
-    const mates = this.progress.crew.slice(0, 3).map((id) => {
-      const g = new Fighter(
-        CREW.findIndex((m) => m.id === id),
-        0,
-        'hand',
-        false,
-        hearty,
-      )
-      g.damage = hard
-      return g
-    })
+    const mates = [...this.progress.crew]
+      // The bruiser always goes along; the rest in the order they joined.
+      .sort((a, b) => Number(b === 'pike') - Number(a === 'pike'))
+      .slice(0, 3)
+      .map((id) => {
+        const g = new Fighter(
+          CREW.findIndex((m) => m.id === id),
+          0,
+          'hand',
+          false,
+          hearty,
+        )
+        g.damage = hard
+        return g
+      })
     return { f, me, mates }
   }
   board(o: Captain) {
     this.prize = o
+    // Balls still in the air must not sink the deck people stand on.
+    o.ship.floor = this.ship.floor = 0.02
     this.mode = 'fight'
     this.over = 0
     const c = o.ship.def
@@ -832,13 +866,7 @@ export class Voyage {
     }
     f.blows.length = 0
     const me = f.me
-    if (
-      !me.up &&
-      !this.revived &&
-      this.has('wren') &&
-      me.t > 1.1 &&
-      this.progress.captain !== 'wren'
-    ) {
+    if (!me.up && !this.revived && this.has('wren') && me.t > 1.1) {
       this.revived = true
       me.health = me.most * 0.5
       me.set('free')
@@ -878,6 +906,7 @@ export class Voyage {
     const o = this.prize!
     this.fight = null
     this.prize = null
+    this.ship.floor = 0
     this.progress.boarded++
     if (o.role === 'boss') {
       this.progress.won = true
@@ -911,6 +940,8 @@ export class Voyage {
     this.progress.gold -= lost
     this.fight = null
     this.prize = null
+    this.ship.floor = 0
+    o.ship.floor = o.role === 'boss' ? BOSS_FLOOR : 0
     this.mode = 'sail'
     this.events.push({ kind: 'lost' })
     this.say(lost ? `Thrown overboard. ${lost} gold lost` : 'Thrown overboard')
