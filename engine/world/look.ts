@@ -48,7 +48,7 @@ export interface Look {
   /** How fast dirt builds up on the paint, and its colour */
   dirt: { colour: RGB; rate: number; snow: number }
   tree: {
-    kind: 'pine' | 'broadleaf' | 'shrub' | 'basalt'
+    kind: 'pine' | 'broadleaf' | 'shrub' | 'basalt' | 'palm'
     leaf: readonly [RGB, RGB]
     bark: RGB
     snow: number
