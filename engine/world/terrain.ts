@@ -583,7 +583,7 @@ export class Terrain {
       uWet: { value: look.wet },
       uPress: { value: new Vector2(...look.press) },
       uTrailTexel: { value: new Vector2(0.08, 0) },
-      uHalf: { value: land.routes[0].half },
+      uHalf: { value: land.routes[0]?.half ?? -1e3 },
       uKind: { value: kind },
       uBanded: { value: look.layers[2].kind === 'strata' ? 1 : 0 },
       uSnowy: { value: look.dirt.snow },
