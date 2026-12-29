@@ -154,8 +154,10 @@ Full simulation of one line: loose it spins, tight it flies where its nose point
       Check: measured with GPU timers.
 - [ ] **K10 Independent review.**
 
-**Open on 2026-12-29:** the full browser run was stopped after 12 tests (11 passed, C6 failed), so High Strung's newest
-gamepad test and the six-game main page have not been through it yet.
+**Open on 2026-12-29:** the full browser run was stopped at 41 of 49 tests: 36 passed, 2 failed (`chase.spec.ts` C6, and
+`pirates.spec.ts` "holding the key while entering port", which passed earlier the same day), the rest skip on desktop.
+Not run since the last changes: the last pirates tests, all phone tests, and High Strung's gamepad test. C6 and the
+port test still have to be looked into.
 
 ## Technology
 
