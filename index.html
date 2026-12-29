@@ -1,3 +1,39 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /><title>Games</title></head>
-<body><a href="downhill/">No Brakes</a></body></html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Games by Tanveer Singh</title>
+    <meta name="description" content="Four 3D games that run in your browser: downhill longboarding, pirates, rally and jets." />
+    <meta name="theme-color" content="#f7dc6b" />
+    <link rel="icon" href="./site/icon.svg" type="image/svg+xml" />
+    <link rel="preload" href="./engine/fonts/bricolage.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="./engine/fonts/shrikhand.woff2" as="font" type="font/woff2" crossorigin />
+  </head>
+  <body data-game="0">
+    <canvas id="table" aria-hidden="true"></canvas>
+    <main>
+      <h1>Pick a game</h1>
+      <ul id="games">
+        <li>
+          <a href="downhill/" class="brakes">No Brakes</a>
+          <p>Race a longboard down four hills. Mind the bus.</p>
+        </li>
+        <li>
+          <a href="pirates/" class="cannons">Loose Cannons</a>
+          <p>Sail, fire, board. One ship nobody comes back from.</p>
+        </li>
+        <li>
+          <a href="https://opposite-lock-weld.vercel.app/" class="lock">Opposite Lock</a>
+          <p>Rally cars, sideways, in any weather.</p>
+        </li>
+        <li>
+          <a href="https://low-sun-game.vercel.app/" class="sun">Low Sun</a>
+          <p>Jets over the clouds at the end of the day.</p>
+        </li>
+      </ul>
+      <p id="credits"><a href="credits.txt">Credits</a></p>
+    </main>
+    <script type="module" src="./site/main.ts"></script>
+  </body>
+</html>
