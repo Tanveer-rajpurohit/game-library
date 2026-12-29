@@ -191,8 +191,9 @@ export class Grounds {
         const [px, pz] = [o.x + sx * (o.w / 2 - 0.1), o.z + sz * (o.d / 2 - 0.1)]
         b.box(px, o.y + 0.12, pz, sx ? 0.2 : l, 0.24, sx ? l : 0.2, wall)
         b.box(px, o.y + 0.86, pz, sx ? 0.26 : l, 0.1, sx ? l : 0.26, white)
-        const n = near ? Math.round(l / 0.42) : Math.round(l / 1.6)
-        for (let i = 0; i <= n; i++) {
+        const n = near ? Math.round(l / 0.42) : Math.hypot(o.x, o.z) < 170 ? Math.round(l / 1.6) : 0
+        if (!n) b.box(px, o.y + 0.52, pz, sx ? 0.2 : l, 0.58, sx ? l : 0.2, wall)
+        for (let i = 0; n && i <= n; i++) {
           const t = (i / n - 0.5) * (l - 0.2)
           b.box(
             px + (sx ? 0 : t),
