@@ -38,6 +38,8 @@ export class Input {
   private letGo = false
   /** When Escape last freed the mouse: that press already paused the game */
   private freed = -1e9
+  /** The button that closed a card must be let go before it means jump */
+  private fresh = true
 
   constructor(surface: HTMLElement) {
     this.surface = surface
@@ -113,6 +115,8 @@ export class Input {
     this.onDevice()
   }
   release() {
+    this.fresh = false
+
     this.held.clear()
     this.hit.clear()
     this.stick = { id: -1, x0: 0, y0: 0, x: 0, y: 0 }
@@ -176,7 +180,8 @@ export class Input {
     // Left is +x here, so right on the stick is the other way.
     m.x = Math.sin(yaw) * y - Math.cos(yaw) * x
     m.z = Math.cos(yaw) * y + Math.sin(yaw) * x
-    m.jump = has('jump') || hit.has('jump') || !!p?.on[0]
+    if (!p?.on[0]) this.fresh = true
+    m.jump = has('jump') || hit.has('jump') || (this.fresh && !!p?.on[0])
     m.slide = has('slide') || hit.has('slide') || !!p?.on[1] || !!p?.on[5] || !!p?.on[7]
   }
   /** Quick taps count for one step, even if they came and went between two of them. */
